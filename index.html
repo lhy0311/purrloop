@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PurrLoop (퍼루프) — 멀티모달 고양이 정서 인터랙션 AI</title>
+
+  <!-- Fonts: Noto Sans KR & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            night: '#0A1612',       // 깊은 숲속 다크 파인 배경
+            card: '#12241E',        // 보태니컬 딥 그린 글래스 카드
+            borderline: '#234237',  // 이끼빛 포레스트 테두리
+            lavender: '#34D399',    // 메인 포인트: 보태니컬 에메랄드 그린
+            skyblue: '#A3E635',     // 서브 포인트: 따뜻한 햇살 연둣빛(Sprout Lime)
+            mint: '#6EE7B7',        // 부드러운 세이지 민트
+            amberwarm: '#FBBF24',   // 불일치 경고·따뜻한 햇빛 포인트
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* 자연친화적 딥 포레스트 & 보태니컬 그린 테마 */
+    body {
+      background-color: #0A1612;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(52, 211, 153, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 22%, rgba(163, 230, 53, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.10) 0%, transparent 45%);
+      color: #ECFDF5;
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: rgba(18, 36, 30, 0.80);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(52, 211, 153, 0.16);
+      box-shadow: 0 14px 36px -12px rgba(4, 12, 9, 0.75), inset 0 1px 0 rgba(167, 243, 208, 0.10);
+    }
+
+    /* 보태니컬 젤리 & 캡슐형 버튼 시스템 */
+    .btn-pill {
+      border-radius: 9999px;
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px -2px rgba(4, 12, 9, 0.45);
+    }
+    .btn-pill:hover {
+      transform: translateY(-1.5px);
+    }
+    .btn-pill:active {
+      transform: scale(0.95);
+    }
+
+    .btn-pill-soft {
+      background: linear-gradient(180deg, rgba(28, 56, 46, 0.92) 0%, rgba(16, 34, 28, 0.95) 100%);
+      border: 1px solid rgba(110, 231, 183, 0.22);
+      color: #D1FAE5;
+    }
+    .btn-pill-soft:hover {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: linear-gradient(180deg, rgba(35, 70, 58, 0.95) 0%, rgba(20, 44, 36, 0.98) 100%);
+      color: #FFFFFF;
+    }
+
+    .btn-pill-active {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.28) 0%, rgba(163, 230, 53, 0.22) 100%);
+      border: 1px solid rgba(110, 231, 183, 0.75);
+      color: #ECFDF5;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 16px rgba(52, 211, 153, 0.22);
+    }
+
+    .btn-pill-mint {
+      background: linear-gradient(135deg, #34D399 0%, #A3E635 100%);
+      border: 1px solid rgba(236, 253, 245, 0.45);
+      color: #062016;
+      font-weight: 700;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), 0 6px 18px -3px rgba(52, 211, 153, 0.4);
+    }
+    .btn-pill-mint:hover {
+      filter: brightness(1.06);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65), 0 8px 22px -2px rgba(163, 230, 53, 0.45);
+    }
+
+    .btn-pill-amber {
+      background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+      border: 1px solid rgba(254, 243, 199, 0.55);
+      color: #1C1204;
+      font-weight: 700;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), 0 6px 16px -3px rgba(251, 191, 36, 0.4);
+    }
+
+    /* 정서 전환 도구 감성 위젯 타일 */
+    .tool-tile {
+      border-radius: 1.25rem;
+      background: linear-gradient(160deg, rgba(24, 48, 40, 0.85) 0%, rgba(12, 26, 21, 0.92) 100%);
+      border: 1px solid rgba(110, 231, 183, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+      transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .tool-tile:hover {
+      transform: translateY(-2.5px);
+      border-color: rgba(52, 211, 153, 0.55);
+      background: linear-gradient(160deg, rgba(31, 62, 51, 0.92) 0%, rgba(15, 33, 27, 0.96) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 10px 22px -6px rgba(52, 211, 153, 0.22);
+    }
+    .tool-tile:active {
+      transform: scale(0.97);
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 22, 18, 0.65);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #284D40;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #386B59;
+    }
+
+    /* 고양이 아바타 애니메이션 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .cat-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    @keyframes slowBlink {
+      0%, 88%, 100% { transform: scaleY(1); }
+      94% { transform: scaleY(0.1); }
+    }
+    .cat-blink {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: slowBlink 4.2s infinite;
+    }
+
+    @keyframes eyeKiss {
+      0%, 100% { transform: scaleY(1); }
+      30%, 70% { transform: scaleY(0.12); }
+    }
+    .cat-eyekiss {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: eyeKiss 3.6s ease-in-out infinite;
+    }
+
+    /* 호흡 원형 애니메이션 트랜지션 */
+    .breath-circle {
+      transition: transform 1s ease-in-out, box-shadow 1s ease-in-out, background-color 1s ease-in-out;
+    }
+
+    /* 토스트 애니메이션 */
+    @keyframes slideInToast {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideInToast 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-lavender/30 selection:text-white pb-12">
+
+  <!-- ==================== 상단 헤더 & 컨트롤 바 ==================== -->
+  <header class="sticky top-0 z-30 border-b border-borderline bg-night/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 py-3.5 flex flex-col gap-3">
+      <!-- 1행: 타이틀 + 배지 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-lavender/30 to-skyblue/20 border border-lavender/40 flex items-center justify-center text-xl shadow-lg shadow-lavender/10">
+            🐈‍⬛
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+                PurrLoop <span class="text-lavender font-normal text-base">(퍼루프)</span>
+              </h1>
+              <span class="hidden sm:inline-block text-slate-500">—</span>
+              <span class="text-sm sm:text-base font-medium text-skyblue">멀티모달 고양이 정서 인터랙션 AI</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-lavender/15 text-lavender border border-lavender/30">
+                468 Landmarks · 6 Emotions · Gemini 2.5 Flash
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              한신대학교 감성컴퓨팅 (담당: 오석희 교수) · 사회에 지친 2030을 위한 반려묘 정서 순환(Affective Loop) 케어
+            </p>
+          </div>
+        </div>
+
+        <!-- 윤리 & 프라이버시 배지 -->
+        <div class="flex items-center gap-2">
+          <button onclick="openEthicsModal()" class="btn-pill flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-mint/12 text-mint border border-mint/35 hover:bg-mint/20 cursor-pointer">
+            <span>🛡️</span> On-Device Vision
+          </button>
+          <button onclick="openEthicsModal()" class="btn-pill flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-amberwarm/12 text-amberwarm border border-amberwarm/35 hover:bg-amberwarm/20 cursor-pointer">
+            <span>⚠️</span> 전문 상담 대체 불가
+          </button>
+        </div>
+      </div>
+
+      <!-- 2행: API 키 입력, 모드 토글, CSV 다운로드 -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-borderline/70">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+          <label for="apiKeyInput" class="text-xs font-medium text-slate-300 whitespace-nowrap">Gemini API:</label>
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="AIzaSy... (미입력 시 데모 모드)"
+            class="w-48 sm:w-64 px-4 py-1.5 text-xs rounded-full bg-night/85 border border-borderline text-slate-200 placeholder-slate-500 focus:outline-none focus:border-lavender transition"
+          />
+          <button id="saveApiKeyBtn" class="btn-pill btn-pill-active px-4 py-1.5 text-xs font-semibold cursor-pointer">
+            저장
+          </button>
+
+          <!-- 데모 모드 ↔ Gemini 2.5 연동 토글 -->
+          <div class="flex items-center gap-2 ml-1 sm:ml-3 pl-2 sm:pl-3 border-l border-borderline">
+            <span id="modeLabelDemo" class="text-xs font-semibold text-mint">데모 모드</span>
+            <button id="apiModeToggle" type="button" role="switch" aria-checked="false" class="relative inline-flex h-5 w-10 items-center rounded-full bg-slate-700 transition-colors focus:outline-none cursor-pointer">
+              <span id="apiModeThumb" class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform translate-x-1"></span>
+            </button>
+            <span id="modeLabelLive" class="text-xs font-medium text-slate-400">Gemini 2.5 연동</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="downloadCsvBtn" class="btn-pill btn-pill-soft flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium cursor-pointer">
+            <span>📥</span> CSV 로그
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 메인 레이아웃 ==================== -->
+  <main class="max-w-[1440px] mx-auto px-4 pt-5 space-y-5">
+
+    <!-- [상단 풀와이드] 반려묘 '루프' 라이브 스테이지 & 언어-비언어 불일치 탐지 바 -->
+    <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- 왼쪽(6 cols): 커스텀 SVG 고양이 아바타 '루프' -->
+        <div class="lg:col-span-6 flex items-center gap-4 p-3.5 rounded-2xl bg-night/75 border border-borderline">
+          <div id="catAvatarWrapper" class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center rounded-full transition-all duration-500" style="background: radial-gradient(circle, rgba(52,211,153,0.24) 0%, transparent 70%);">
+            <svg id="catSvg" viewBox="0 0 120 120" class="w-20 h-20 cat-float overflow-visible">
+              <circle id="catAura" cx="60" cy="64" r="46" fill="none" stroke="#34D399" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.55" />
+              <g id="catHeadGroup" class="transition-transform duration-500" style="transform-origin: 60px 65px;">
+                <path id="catEarLeft" d="M30 50 L24 22 L48 36 Z" fill="#162E25" stroke="#34D399" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M32 45 L29 29 L43 37 Z" fill="#34D399" opacity="0.28" />
+                <path id="catEarRight" d="M90 50 L96 22 L72 36 Z" fill="#162E25" stroke="#34D399" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M88 45 L91 29 L77 37 Z" fill="#34D399" opacity="0.28" />
+                <ellipse cx="60" cy="66" rx="34" ry="29" fill="#162E25" stroke="#34D399" stroke-width="2.5" />
+                <ellipse cx="38" cy="72" rx="5.5" ry="3" fill="#FBBF24" opacity="0.24" />
+                <ellipse cx="82" cy="72" rx="5.5" ry="3" fill="#FBBF24" opacity="0.24" />
+                <g id="catEyes" class="cat-blink">
+                  <circle cx="46" cy="62" r="4.2" fill="#A3E635" />
+                  <circle cx="47.5" cy="60.5" r="1.4" fill="#FFFFFF" />
+                  <circle cx="74" cy="62" r="4.2" fill="#A3E635" />
+                  <circle cx="75.5" cy="60.5" r="1.4" fill="#FFFFFF" />
+                </g>
+                <polygon points="57,69 63,69 60,72.5" fill="#FBBF24" />
+                <path id="catMouth" d="M53 75 Q60 80 67 75" fill="none" stroke="#ECFDF5" stroke-width="2" stroke-linecap="round" />
+                <g stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round" opacity="0.7">
+                  <line x1="22" y1="66" x2="34" y2="68" />
+                  <line x1="21" y1="73" x2="34" y2="73" />
+                  <line x1="98" y1="66" x2="86" y2="68" />
+                  <line x1="99" y1="73" x2="86" y2="73" />
+                </g>
+              </g>
+              <text id="catStatusSymbol" x="92" y="30" font-size="16" fill="#FBBF24" opacity="0">✨</text>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold text-lavender">반려묘 '루프' 실시간 정서 반응</span>
+              <span id="catStateTag" class="px-2.5 py-0.5 text-[11px] rounded-full bg-mint/15 text-mint border border-mint/30">식빵 굽는 중</span>
+            </div>
+            <p id="catThoughtText" class="text-xs sm:text-sm text-slate-200 mt-1.5 leading-relaxed">
+              "집사 표정이 한결 편안해 보여. 나도 옆에서 같이 숨 고르고 있어."
+            </p>
+          </div>
+        </div>
+
+        <!-- 오른쪽(6 cols): 언어-비언어 정서 일치 상태 패널 -->
+        <div class="lg:col-span-6 flex flex-col justify-between gap-2.5 p-4 rounded-2xl bg-night/75 border border-borderline h-full">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🔮</span>
+              <span class="text-sm font-bold text-white">언어-비언어 정서 일치 상태</span>
+              <span id="congruenceBadge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-mint/15 text-mint border border-mint/40">
+                정상 동기화
+              </span>
+            </div>
+            <button id="incongruenceTestBtn" class="btn-pill btn-pill-amber px-4 py-1.5 text-xs cursor-pointer">
+              🐾 속마음 불일치 테스트
+            </button>
+          </div>
+          <p id="congruenceDesc" class="text-xs text-slate-300 leading-relaxed">
+            비언어적 표정(Valence)과 사용자 발화 텍스트의 정서 방향이 조화를 이루고 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 실시간 System Prompt 인젝션 뷰어 (아코디언) -->
+      <div class="rounded-2xl bg-night/60 border border-borderline/80 overflow-hidden">
+        <button id="promptAccordionBtn" type="button" class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition cursor-pointer">
+          <div class="flex items-center gap-2">
+            <span class="text-skyblue font-mono text-xs">&lt;/&gt;</span>
+            <span class="text-xs font-bold text-white">실시간 System Prompt 인젝션 뷰어</span>
+            <span class="hidden sm:inline text-[11px] text-slate-400">· 감정 좌표·6종 고양이 정서 확률·불일치 변수 동적 주입</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 text-[10px] font-mono rounded-full bg-mint/10 text-mint border border-mint/30">Dynamic Context</span>
+            <span id="promptAccordionArrow" class="text-slate-400 text-xs transition-transform">▼</span>
+          </div>
+        </button>
+        <div id="promptAccordionBody" class="hidden px-4 pb-3.5 border-t border-borderline/70">
+          <pre id="systemPromptPreview" class="mt-2.5 p-3 rounded-xl bg-[#07110D] border border-borderline text-[11px] font-mono text-mint/90 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-56"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- [중단 2단 그리드] 좌측(5 cols): 안면 인식 & 2D 정서 모델 / 우측(7 cols): 고양이 공감 챗봇 & 정서 도구 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ==================== 좌측 컬럼 (5 cols): 실시간 안면 인식 & 정서 모델링 ==================== -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- 1. 실시간 안면 인식 및 468 랜드마크 매핑 카드 -->
+        <section class="glass-card rounded-3xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-mint animate-pulse"></span>
+              1. 실시간 안면 인식 및 468 랜드마크 매핑
+            </h2>
+            <button id="meshModeBtn" class="btn-pill btn-pill-soft px-3.5 py-1 text-[11px] font-medium text-skyblue cursor-pointer">
+              메쉬: 468 랜드마크 점
+            </button>
+          </div>
+
+          <!-- 컨트롤 버튼 바 -->
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <button id="calibrateBtn" class="btn-pill btn-pill-soft px-3.5 py-1.5 text-xs font-medium text-mint cursor-pointer">
+              🐾 기준선 보정(12f)
+            </button>
+            <button id="webcamBtn" class="btn-pill btn-pill-soft px-3.5 py-1.5 text-xs font-medium cursor-pointer">
+              📷 웹캠
+            </button>
+            <button id="simBtn" class="btn-pill btn-pill-active px-3.5 py-1.5 text-xs font-medium cursor-pointer">
+              🌿 시뮬레이션
+            </button>
+            <span id="calibrationBadge" class="ml-auto text-[11px] font-mono px-3 py-1 rounded-full bg-night/90 text-slate-400 border border-borderline">
+              보정대기
+            </span>
+          </div>
+
+          <!-- 비디오 / 캔버스 뷰포트 -->
+          <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#07110D] border border-borderline">
+            <video id="webcamVideo" class="hidden absolute inset-0 w-full h-full object-cover -scale-x-100" autoplay playsinline muted></video>
+            <canvas id="faceCanvas" class="absolute inset-0 w-full h-full block pointer-events-none z-10"></canvas>
+
+            <!-- 상단 상태 HUD -->
+            <div class="absolute top-2.5 left-2.5 z-20 flex items-center gap-2 pointer-events-none">
+              <span id="visionSourceBadge" class="px-2.5 py-0.5 text-[11px] font-medium rounded-full bg-night/80 text-skyblue border border-skyblue/30 backdrop-blur-sm">
+                홀로그램 시뮬레이션 + 468 랜드마크
+              </span>
+              <span id="fpsBadge" class="px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-night/80 text-mint border border-mint/30 backdrop-blur-sm">
+                30 FPS
+              </span>
+            </div>
+
+            <!-- 하단 DETECTED AFFECTIVE STATE 오버레이 -->
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 px-3.5 py-2.5 rounded-2xl bg-night/85 backdrop-blur-md border border-borderline/90 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span id="overlayEmoji" class="text-2xl">😽</span>
+                <div>
+                  <div class="text-[10px] font-mono tracking-wider text-slate-400 uppercase">Detected Affective State</div>
+                  <div id="overlayEmotion" class="text-sm sm:text-base font-bold text-white">평온함</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-400">우세 감정 확률</div>
+                <div id="overlayConfidence" class="text-base sm:text-lg font-mono font-bold text-skyblue">86.4%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6종 고양이 감정 프리셋 수동 테스트 -->
+          <div class="mt-3.5">
+            <div class="text-[11px] text-slate-400 mb-2">6종 고양이 감정 프리셋 테스트 (클릭 시 랜드마크 · 좌표 · 루프 표정 즉시 전환):</div>
+            <div id="presetButtons" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              <!-- JS로 렌더링 -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 전체 6종 감정 실시간 확률 및 Blendshape 검증 카드 -->
+        <section class="glass-card rounded-3xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white">2. 6종 정서 실시간 확률 및 Blendshape 검증</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">6종 감정 Softmax 분포 및 핵심 AU(Action Unit) 기준선 보정 수치</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="sensitivitySlider" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-night/80 border border-borderline text-[11px] text-slate-300">
+                <span>민감도</span>
+                <input id="sensitivitySlider" type="range" min="0.6" max="2.0" step="0.1" value="1.0" class="w-16 accent-lavender cursor-pointer" />
+                <span id="sensitivityVal" class="font-mono text-lavender w-7 text-right">1.0x</span>
+              </label>
+              <span class="px-2.5 py-1 text-[10px] font-mono rounded-full bg-skyblue/10 text-skyblue border border-skyblue/30">6-Class Softmax</span>
+            </div>
+          </div>
+
+          <!-- 6종 감정 프로그레스 바 -->
+          <div id="emotionBarsContainer" class="grid grid-cols-2 gap-2.5 mb-4">
+            <!-- JS로 렌더링 -->
+          </div>
+
+          <!-- 핵심 6종 Blendshape 수치 카드 -->
+          <div class="pt-3 border-t border-borderline/70">
+            <div class="text-[11px] font-medium text-slate-400 mb-2">핵심 Blendshape / AU 실시간 계측치</div>
+            <div id="blendshapeGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              <!-- JS로 렌더링 -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Russell 2D 정서 모델 (Valence-Arousal 좌표계) 카드 -->
+        <section class="glass-card rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white">3. Russell 2D 정서 모델 (Valence-Arousal)</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">4분면 정서 평면 위 실시간 좌표 및 최근 20개 이동 궤적(Trail)</p>
+            </div>
+            <div id="vaHeaderBadge" class="px-3 py-1 rounded-full bg-night/90 border border-borderline font-mono text-xs text-skyblue whitespace-nowrap">
+              V: +0.35 | A: -0.20
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <!-- 2D 캔버스 -->
+            <div class="sm:col-span-6 flex justify-center">
+              <div class="relative w-full max-w-[230px] aspect-square rounded-2xl overflow-hidden border border-borderline bg-[#08130F]">
+                <canvas id="vaCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+
+            <!-- 우측 사분면 & 게이지 정보 -->
+            <div class="sm:col-span-6 space-y-3">
+              <div class="p-3 rounded-2xl bg-night/80 border border-borderline">
+                <div class="text-[11px] text-slate-400">현재 정서 사분면 (Quadrant)</div>
+                <div id="quadrantLabel" class="text-sm font-bold text-mint mt-1">제4사분면: 평온/이완 (+V, -A)</div>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-night/80 border border-borderline space-y-3">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">Valence (-1.0 ~ +1.0)</span>
+                    <span id="valenceValText" class="font-mono font-semibold text-skyblue">+0.35</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div id="valenceBar" class="h-full bg-skyblue rounded-full transition-all duration-300" style="width: 67.5%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">Arousal (-1.0 ~ +1.0)</span>
+                    <span id="arousalValText" class="font-mono font-semibold text-mint">-0.20</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div id="arousalBar" class="h-full bg-mint rounded-full transition-all duration-300" style="width: 40%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== 우측 컬럼 (7 cols): PurrLoop 대화 & 치유 도구 ==================== -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- PurrLoop 고양이 공감 챗봇 -->
+        <section class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col">
+          <!-- 챗봇 헤더 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderline/70">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl bg-lavender/20 border border-lavender/40 flex items-center justify-center text-lg">😽</div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-sm sm:text-base font-bold text-white">PurrLoop 고양이 공감 챗봇</h2>
+                  <span id="personaBadge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-mint/15 text-mint border border-mint/35">
+                    ☀️ 햇볕 쬐기 모드 (활력/코칭형)
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-400">표정 좌표와 불일치 탐지 상태에 따라 반려묘 '루프'의 돌봄 모드가 실시간 적응합니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 대화 메시지 영역 -->
+          <div id="chatMessages" class="py-3.5 space-y-3 h-[350px] overflow-y-auto pr-1">
+            <!-- 초기 환영 메시지 -->
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-lavender/20 border border-lavender/40 flex-shrink-0 flex items-center justify-center text-sm">🐱</div>
+              <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-night/90 border border-borderline px-4 py-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <div class="text-[11px] font-semibold text-lavender mb-1">반려묘 루프 · 햇볕 쬐기 모드</div>
+                <p class="italic text-slate-400 text-xs mb-1">(조용히 다가와 곁에 앉으며 천천히 눈을 깜빡인다)</p>
+                오늘 하루도 밖에서 애쓰느라 고생 많았어. 나는 네 말뿐 아니라 지금 얼굴에 스치는 미세한 표정까지 같이 보고 있어. 억지로 괜찮은 척하지 않아도 되니까, 오늘 마음에 걸렸던 이야기를 편하게 꺼내 줘.
+              </div>
+            </div>
+          </div>
+
+          <!-- 추천 발화 칩 -->
+          <div class="pt-2.5 border-t border-borderline/60 flex flex-wrap items-center gap-1.5 mb-3">
+            <span class="text-[11px] text-slate-400 mr-1">추천 발화:</span>
+            <button type="button" class="quick-chip btn-pill btn-pill-soft px-3 py-1 text-[11px] cursor-pointer" data-text="오늘 야근하고 왔는데 너무 지치고 우울해">
+              "오늘 야근하고 왔는데 너무 지치고 우울해"
+            </button>
+            <button type="button" class="quick-chip btn-pill px-3 py-1 text-[11px] bg-amberwarm/12 text-amberwarm border border-amberwarm/40 hover:bg-amberwarm/20 cursor-pointer" data-text="나 완전 괜찮아, 아무렇지 않아">
+              "나 완전 괜찮아, 아무렇지 않아"
+            </button>
+            <button type="button" class="quick-chip btn-pill btn-pill-soft px-3 py-1 text-[11px] cursor-pointer" data-text="내일 중요한 발표가 있어서 너무 긴장돼">
+              "내일 중요한 발표가 있어서 너무 긴장돼"
+            </button>
+          </div>
+
+          <!-- 입력창 (캡슐형 입력창 + 발바닥 전송 버튼) -->
+          <form id="chatForm" class="flex items-center gap-2">
+            <input
+              id="chatInput"
+              type="text"
+              autocomplete="off"
+              placeholder="지금 느끼는 감정이나 오늘 있었던 일을 들려주세요..."
+              class="flex-1 px-5 py-2.5 text-xs sm:text-sm rounded-full bg-night/90 border border-borderline text-white placeholder-slate-500 focus:outline-none focus:border-lavender transition"
+            />
+            <button id="sendBtn" type="submit" class="btn-pill btn-pill-mint px-5 py-2.5 text-xs sm:text-sm cursor-pointer whitespace-nowrap flex items-center gap-1.5">
+              <span>🐾</span> 전송
+            </button>
+          </form>
+        </section>
+
+        <!-- 4. 감정 맞춤형 AI 정서 전환 도구 -->
+        <section class="glass-card rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white">4. 감정 맞춤형 AI 정서 전환 도구</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">현재 정서 좌표 기반 맞춤형 처방 실행 및 Affective Loop 회복 유도</p>
+            </div>
+            <span class="px-3 py-1 text-[11px] font-medium rounded-full bg-skyblue/15 text-skyblue border border-skyblue/35">Affective Loop 활성</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="runAffectiveTool('music')" class="tool-tile flex items-center gap-2.5 p-3 text-left cursor-pointer">
+              <span class="w-9 h-9 rounded-full bg-lavender/15 border border-lavender/35 flex items-center justify-center text-base flex-shrink-0">🎧</span>
+              <div>
+                <div class="text-xs font-bold text-white">음악 추천</div>
+                <div class="text-[10px] text-slate-400">ISO 플레이리스트</div>
+              </div>
+            </button>
+            <button onclick="runAffectiveTool('food')" class="tool-tile flex items-center gap-2.5 p-3 text-left cursor-pointer">
+              <span class="w-9 h-9 rounded-full bg-amberwarm/15 border border-amberwarm/35 flex items-center justify-center text-base flex-shrink-0">🍵</span>
+              <div>
+                <div class="text-xs font-bold text-white">메뉴 추천</div>
+                <div class="text-[10px] text-slate-400">2030 위로 푸드</div>
+              </div>
+            </button>
+            <button onclick="runAffectiveTool('color')" class="tool-tile flex items-center gap-2.5 p-3 text-left cursor-pointer">
+              <span class="w-9 h-9 rounded-full bg-mint/15 border border-mint/35 flex items-center justify-center text-base flex-shrink-0">🍀</span>
+              <div>
+                <div class="text-xs font-bold text-white">행운의 색</div>
+                <div class="text-[10px] text-slate-400">컬러 테라피</div>
+              </div>
+            </button>
+            <button onclick="runAffectiveTool('quote')" class="tool-tile flex items-center gap-2.5 p-3 text-left cursor-pointer">
+              <span class="w-9 h-9 rounded-full bg-skyblue/15 border border-skyblue/35 flex items-center justify-center text-base flex-shrink-0">🧶</span>
+              <div>
+                <div class="text-xs font-bold text-white">오늘의 명언</div>
+                <div class="text-[10px] text-slate-400">고양이 처방 문구</div>
+              </div>
+            </button>
+            <button onclick="runAffectiveTool('poem')" class="tool-tile flex items-center gap-2.5 p-3 text-left cursor-pointer">
+              <span class="w-9 h-9 rounded-full bg-mint/15 border border-mint/35 flex items-center justify-center text-base flex-shrink-0">🪶</span>
+              <div>
+                <div class="text-xs font-bold text-white">즉석 시</div>
+                <div class="text-[10px] text-slate-400">감정 기반 창작시</div>
+              </div>
+            </button>
+            <button onclick="runAffectiveTool('diary')" class="tool-tile flex items-center gap-2.5 p-3 text-left cursor-pointer">
+              <span class="w-9 h-9 rounded-full bg-skyblue/15 border border-skyblue/35 flex items-center justify-center text-base flex-shrink-0">📔</span>
+              <div>
+                <div class="text-xs font-bold text-white">집사의 감정 일기</div>
+                <div class="text-[10px] text-slate-400">고양이 시선 기록</div>
+              </div>
+            </button>
+            <button onclick="openBreathingModal()" class="tool-tile col-span-2 flex items-center justify-between gap-2.5 p-3 !border-mint/45 !bg-gradient-to-r !from-mint/18 !to-skyblue/15 text-left cursor-pointer">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-full bg-mint/20 border border-mint/45 flex items-center justify-center text-lg flex-shrink-0">🌙</span>
+                <div>
+                  <div class="text-xs font-bold text-mint">4-7-8 고양이 그르렁 호흡 가이드</div>
+                  <div class="text-[10px] text-slate-300">인터랙티브 바이오피드백 · 각성도(Arousal) 완화</div>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-mint/20 text-[11px] text-mint font-bold">시작 →</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== 하단 전체 폭: 시계열 감정 변화 추적 ==================== -->
+    <section class="glass-card rounded-3xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">5. 시계열 감정 변화 추적 (Emotion Timeline)</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">세션 시작부터 대화 · 정서 전환 도구 적용까지의 Valence(긍정↔부정) 및 Arousal(각성↔이완) 변화 추이</p>
+        </div>
+        <button id="resetTimelineBtn" class="btn-pill btn-pill-soft px-3.5 py-1.5 text-xs font-medium cursor-pointer">
+          타임라인 초기화
+        </button>
+      </div>
+      <div class="relative w-full h-[240px] sm:h-[260px]">
+        <canvas id="timelineChart"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 푸터 (윤리 및 프라이버시 고지) ==================== -->
+  <footer class="max-w-[1440px] mx-auto px-4 mt-8 text-center text-xs text-slate-500 space-y-1">
+    <p>🛡️ <strong class="text-slate-400">On-Device Processing:</strong> 본 애플리케이션의 웹캠 얼굴 영상은 외부 서버로 전송·저장되지 않고 브라우저 내부 메모리에서만 실시간 연산됩니다.</p>
+    <p>⚠️ <strong class="text-slate-400">면책 안내:</strong> PurrLoop는 감성컴퓨팅 학술 프로젝트 기반의 정서 보조 도구이며, 전문적인 의료 진단이나 심리 상담을 대체할 수 없습니다.</p>
+  </footer>
+
+  <!-- ==================== 모달 1: 4-7-8 고양이 그르렁 호흡 가이드 ==================== -->
+  <div id="breathingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-mint/40 relative">
+      <button onclick="closeBreathingModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-night/80 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
+      <div class="text-center mb-5">
+        <span class="px-3 py-0.5 text-[11px] rounded-full bg-mint/15 text-mint border border-mint/30">Affective Loop · 심박 안정</span>
+        <h3 class="text-lg font-bold text-white mt-2">4-7-8 고양이 그르렁 호흡 가이드</h3>
+        <p class="text-xs text-slate-400 mt-1">고양이의 안정 주파수(26~50Hz) 리듬에 맞춰 각성도(Arousal)를 낮춰보세요.</p>
+      </div>
+
+      <!-- 원형 호흡 애니메이션 -->
+      <div class="flex flex-col items-center justify-center my-6">
+        <div class="relative w-48 h-48 flex items-center justify-center">
+          <div id="breathOuterRing" class="breath-circle absolute w-32 h-32 rounded-full bg-mint/15 border-2 border-mint/50 shadow-[0_0_30px_rgba(110,231,183,0.2)]"></div>
+          <div class="relative z-10 text-center">
+            <div id="breathPhaseText" class="text-sm font-bold text-mint">준비하세요</div>
+            <div id="breathTimerText" class="text-3xl font-mono font-bold text-white mt-1">4-7-8</div>
+            <div id="breathCycleText" class="text-[11px] text-slate-400 mt-1">완료 사이클: 0회</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 컨트롤 버튼 -->
+      <div class="flex items-center justify-center gap-2.5 mb-4">
+        <button id="breathStartBtn" onclick="toggleBreathing()" class="btn-pill btn-pill-mint px-5 py-2 text-xs cursor-pointer">
+          ▶ 호흡 시작
+        </button>
+        <button id="purrSoundBtn" onclick="togglePurrSound()" class="btn-pill btn-pill-soft px-4 py-2 text-xs font-medium cursor-pointer">
+          🔊 그르렁 사운드: OFF
+        </button>
+      </div>
+
+      <button onclick="applyRelaxationEffect()" class="btn-pill btn-pill-active w-full py-2.5 text-xs font-semibold cursor-pointer">
+        ✨ 이완 효과 반영하기 (Arousal 완화 & 타임라인 기록)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 윤리 및 프라이버시 안내 ==================== -->
+  <div id="ethicsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-6 border border-borderline relative">
+      <button onclick="closeEthicsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+        <span>🛡️</span> 생체 데이터 프라이버시 및 AI 윤리 안내
+      </h3>
+      <div class="mt-4 space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-mint/10 border border-mint/25">
+          <div class="font-bold text-mint mb-1">1. On-Device Vision 처리 (생체 데이터 보호)</div>
+          <p>웹캠으로 촬영되는 사용자의 얼굴 영상과 468개 랜드마크 추출 연산은 모두 사용자의 브라우저(클라이언트) 내부 메모리에서만 실시간으로 수행됩니다. 영상 이미지나 생체 특징점은 외부 서버로 전송되거나 저장되지 않습니다.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-amberwarm/10 border border-amberwarm/25">
+          <div class="font-bold text-amberwarm mb-1">2. AI 정서 케어의 한계 및 면책 조항</div>
+          <p>PurrLoop는 감성컴퓨팅 정서 이론을 적용한 일상적 정서 보조 도구이며, 정신건강의학과 전문의의 진단이나 전문 심리상담을 대체할 수 없습니다. 깊은 우울감이나 위기 상황이 지속될 경우 자살예방상담전화(109) 또는 정신건강상담전화(1577-0199) 등 전문 기관의 도움을 받으시기 바랍니다.</p>
+        </div>
+      </div>
+      <button onclick="closeEthicsModal()" class="mt-5 w-full py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer">
+        확인했습니다
+      </button>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JavaScript 애플리케이션 로직 ==================== -->
+  <script>
+    /* =========================================================================
+       0. MediaPipe / TFLite WASM 정상 INFO 로그의 console.error 오탐 방지
+       ========================================================================= */
+    (function filterTFLiteInfoLogs() {
+      const originalConsoleError = console.error.bind(console);
+      console.error = (...args) => {
+        const msg = args.map(arg => (typeof arg === 'string' ? arg : '')).join(' ').trim();
+        if (
+          msg.includes('Created TensorFlow Lite XNNPACK delegate') ||
+          msg.includes('INFO: Created TensorFlow Lite') ||
+          /^INFO:\s/.test(msg)
+        ) {
+          console.info('[MediaPipe Info]', ...args);
+          return;
+        }
+        originalConsoleError(...args);
+      };
+    })();
+
+    /* =========================================================================
+       1. 감정 프로파일 및 전역 상태 정의 (6종 고유 고양이 표정 이모지 매핑)
+       ========================================================================= */
+    const EMOTION_PROFILES = {
+      joy: {
+        key: 'joy', name: '기쁨/설렘', emoji: '😻', color: '#FBBF24',
+        valence: 0.78, arousal: 0.58,
+        probs: { joy: 88, calm: 6, surprise: 3, sadness: 1, anger: 1, anxiety: 1 },
+        blendshapes: { mouthSmile: 0.82, mouthFrown: 0.02, jawOpen: 0.18, eyeWide: 0.25, browDown: 0.02, browInnerUp: 0.12 }
+      },
+      sadness: {
+        key: 'sadness', name: '슬픔/우울', emoji: '😿', color: '#7DD3FC',
+        valence: -0.68, arousal: -0.42,
+        probs: { sadness: 85, anxiety: 6, calm: 5, anger: 2, joy: 1, surprise: 1 },
+        blendshapes: { mouthSmile: 0.03, mouthFrown: 0.74, jawOpen: 0.05, eyeWide: 0.08, browDown: 0.22, browInnerUp: 0.78 }
+      },
+      surprise: {
+        key: 'surprise', name: '놀람', emoji: '😺', color: '#C4B5FD',
+        valence: 0.18, arousal: 0.82,
+        probs: { surprise: 86, joy: 5, anxiety: 5, calm: 2, sadness: 1, anger: 1 },
+        blendshapes: { mouthSmile: 0.10, mouthFrown: 0.05, jawOpen: 0.78, eyeWide: 0.85, browDown: 0.02, browInnerUp: 0.72 }
+      },
+      anger: {
+        key: 'anger', name: '분노/스트레스', emoji: '😾', color: '#F87171',
+        valence: -0.72, arousal: 0.74,
+        probs: { anger: 84, anxiety: 8, sadness: 4, surprise: 2, calm: 1, joy: 1 },
+        blendshapes: { mouthSmile: 0.02, mouthFrown: 0.65, jawOpen: 0.20, eyeWide: 0.30, browDown: 0.86, browInnerUp: 0.15 }
+      },
+      anxiety: {
+        key: 'anxiety', name: '불안/긴장', emoji: '🙀', color: '#FB923C',
+        valence: -0.52, arousal: 0.66,
+        probs: { anxiety: 83, sadness: 7, anger: 4, surprise: 3, calm: 2, joy: 1 },
+        blendshapes: { mouthSmile: 0.04, mouthFrown: 0.48, jawOpen: 0.14, eyeWide: 0.56, browDown: 0.35, browInnerUp: 0.68 }
+      },
+      calm: {
+        key: 'calm', name: '평온함', emoji: '😽', color: '#6EE7B7',
+        valence: 0.35, arousal: -0.20,
+        probs: { calm: 86, joy: 7, sadness: 3, anxiety: 2, surprise: 1, anger: 1 },
+        blendshapes: { mouthSmile: 0.22, mouthFrown: 0.04, jawOpen: 0.04, eyeWide: 0.12, browDown: 0.05, browInnerUp: 0.08 }
+      }
+    };
+
+    const EMOTION_KEYS = ['joy', 'sadness', 'surprise', 'anger', 'anxiety', 'calm'];
+
+    const state = {
+      visionMode: 'simulation', // 'simulation' | 'webcam'
+      meshMode: 'full',         // 'full' | 'contour' | 'none'
+      currentEmotion: 'calm',
+      valence: 0.35,
+      arousal: -0.20,
+      probs: { ...EMOTION_PROFILES.calm.probs },
+      blendshapes: { ...EMOTION_PROFILES.calm.blendshapes },
+      baselineOffset: {
+        mouthSmile: 0, mouthFrown: 0, jawOpen: 0, eyeWide: 0, browDown: 0, browInnerUp: 0,
+        noseSneer: 0, mouthPress: 0, mouthStretch: 0, mouthShrugLower: 0,
+        eyeSquint: 0, mouthRollLower: 0, mouthPucker: 0, browOuterUp: 0, mouthUpperUp: 0
+      },
+      sensitivity: 1.0,
+      smoothedProbs: null,
+      isCalibrating: false,
+      calibrationWarmup: 0,
+      calibrationFrames: [],
+      geoCalibrationFrames: [],
+      geoBaseline: null,
+      lastGlabellaIntensity: 0,
+      isCalibrated: false,
+      isIncongruent: false,
+      lastUserText: '',
+      vaTrail: [{ v: 0.35, a: -0.20 }],
+      apiKey: localStorage.getItem('purrloop_gemini_api_key') || '',
+      useLiveApi: false,
+      chatHistory: [],
+      timelineLabels: [],
+      timelineValence: [],
+      timelineArousal: [],
+      csvLogs: [],
+      fps: 30,
+      lastFrameTime: performance.now(),
+      frameCount: 0,
+      faceLandmarker: null,
+      webcamStream: null,
+      lastVideoTime: -1,
+      lastDetectTimestamp: 0,
+      lastLandmarks: null
+    };
+
+    /* =========================================================================
+       2. 유틸리티 함수 (토스트, 시간 포맷, 사분면, 페르소나 판별)
+       ========================================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-card border-skyblue/50 text-skyblue',
+        success: 'bg-card border-mint/50 text-mint',
+        warn: 'bg-card border-amberwarm/50 text-amberwarm',
+        error: 'bg-card border-red-400/50 text-red-300'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function getTimeStr() {
+      const now = new Date();
+      return now.toTimeString().slice(3, 8); // MM:SS
+    }
+
+    function getQuadrantInfo(v, a) {
+      if (v >= 0 && a >= 0) return { label: '제1사분면: 기쁨/활력 (+V, +A)', color: 'text-amberwarm' };
+      if (v < 0 && a >= 0) return { label: '제2사분면: 긴장/분노 (-V, +A)', color: 'text-red-400' };
+      if (v < 0 && a < 0) return { label: '제3사분면: 우울/피로 (-V, -A)', color: 'text-skyblue' };
+      return { label: '제4사분면: 평온/이완 (+V, -A)', color: 'text-mint' };
+    }
+
+    function getActivePersona() {
+      if (state.isIncongruent) {
+        return {
+          id: 'eyekiss',
+          badge: '✨ 눈키스 속마음 포착 모드 (심층 공감)',
+          shortName: '눈키스 속마음 포착 모드',
+          badgeClass: 'bg-amberwarm/15 text-amberwarm border-amberwarm/45',
+          instruction: '사용자의 말과 표정이 어긋나고 있습니다. 겉으로 한 방어적 표현보다 얼굴에 드러난 진짜 피로와 슬픔을 부드럽게 짚어주며 "내 앞에서는 괜찮은 척하지 않아도 돼"라는 심리적 안전감을 주세요.'
+        };
+      }
+      if (state.valence < 0 && state.arousal < 0) {
+        return {
+          id: 'warmth',
+          badge: '🐾 무릎 위 온기 모드 (위로형)',
+          shortName: '무릎 위 온기 모드',
+          badgeClass: 'bg-skyblue/15 text-skyblue border-skyblue/40',
+          instruction: '사용자가 우울하거나 지친 저각성 부정 상태입니다. 섣부른 조언이나 해결책은 피하고, 조용히 무릎 위에 올라와 체온을 나누듯 짧고 따뜻한 수용의 말로 위로하세요.'
+        };
+      }
+      if (state.valence < 0 && state.arousal >= 0) {
+        return {
+          id: 'purr',
+          badge: '🌙 그르렁 진정 모드 (안정 코칭형)',
+          shortName: '그르렁 진정 모드',
+          badgeClass: 'bg-lavender/15 text-lavender border-lavender/40',
+          instruction: '사용자가 불안·긴장·스트레스 등 고각성 부정 상태입니다. 말의 호흡을 차분하게 낮추고, 현재 신체 긴장을 풀어주는 안정 코칭과 4-7-8 호흡 가이드를 부드럽게 제안하세요.'
+        };
+      }
+      return {
+        id: 'sunlight',
+        badge: '☀️ 햇볕 쬐기 모드 (활력/코칭형)',
+        shortName: '햇볕 쬐기 모드',
+        badgeClass: 'bg-mint/15 text-mint border-mint/40',
+        instruction: '사용자가 평온하거나 긍정적인 정서 상태입니다. 이 좋은 균형과 에너지를 함께 기뻐하며 다정하게 격려하고, 오늘의 작은 성취나 평온함을 이어갈 수 있게 대화하세요.'
+      };
+    }
+
+    /* =========================================================================
+       3. 동적 System Prompt 생성 및 뷰어 업데이트
+       ========================================================================= */
+    function buildDynamicSystemPrompt() {
+      const em = EMOTION_PROFILES[state.currentEmotion];
+      const quad = getQuadrantInfo(state.valence, state.arousal);
+      const persona = getActivePersona();
+      const topAU = Object.entries(state.blendshapes)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([k, v]) => `${k}: ${v.toFixed(2)}`)
+        .join(', ');
+
+      return `[SYSTEM ROLE: PurrLoop 반려묘 정서 파트너 '루프']
+당신은 사회에 지친 2030세대의 곁을 지키는 다정한 반려묘 AI '루프'입니다.
+- 말투 규칙: 유치한 '~냥, 야옹' 어미를 남발하지 마세요. 대신 담백하고 따뜻한 반말/친근한 반려묘 관찰자 시선과 짧은 행동 묘사(예: *(조용히 무릎 위로 올라와 체온을 나누며)*, *(천천히 눈을 감았다 뜨며)*)를 1회 자연스럽게 포함해 3~4문장으로 답변하세요.
+
+[REAL-TIME AFFECTIVE CONTEXT (DYNAMIC INJECTION)]
+- currentEmotion: ${em.name} (${Math.round(state.probs[state.currentEmotion])}%)
+- valence: ${state.valence >= 0 ? '+' : ''}${state.valence.toFixed(2)} (-1.0 ~ +1.0)
+- arousal: ${state.arousal >= 0 ? '+' : ''}${state.arousal.toFixed(2)} (-1.0 ~ +1.0)
+- quadrant: ${quad.label}
+- isIncongruent (표정-텍스트 불일치): ${state.isIncongruent ? 'TRUE (감지됨!)' : 'FALSE (정상 동기화)'}
+- topBlendshapes: ${topAU}
+- activePersona: ${persona.badge}
+
+[RESPONSE STRATEGY]
+${persona.instruction}`;
+    }
+
+    function updateSystemPromptViewer() {
+      document.getElementById('systemPromptPreview').textContent = buildDynamicSystemPrompt();
+    }
+
+    /* =========================================================================
+       4. UI 렌더링 & 고양이 아바타 실시간 반응 업데이트
+       ========================================================================= */
+    function initStaticUI() {
+      // 프리셋 버튼 생성
+      const presetContainer = document.getElementById('presetButtons');
+      presetContainer.innerHTML = EMOTION_KEYS.map(key => {
+        const em = EMOTION_PROFILES[key];
+        return `
+          <button data-emotion="${key}" class="preset-btn btn-pill btn-pill-soft flex flex-col items-center justify-center py-2 px-1.5 !rounded-2xl cursor-pointer">
+            <span class="text-lg">${em.emoji}</span>
+            <span class="text-[10px] font-medium text-slate-200 mt-1 text-center leading-tight">${em.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setEmotionPreset(btn.dataset.emotion, true);
+        });
+      });
+
+      // 6종 감정 바 생성
+      const barsContainer = document.getElementById('emotionBarsContainer');
+      barsContainer.innerHTML = EMOTION_KEYS.map(key => {
+        const em = EMOTION_PROFILES[key];
+        return `
+          <div class="p-2.5 rounded-xl bg-night/75 border border-borderline">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-medium text-slate-200">${em.emoji} ${em.name}</span>
+              <span id="prob-text-${key}" class="font-mono font-bold text-slate-300">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="prob-bar-${key}" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: ${em.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 6종 Blendshape 카드 생성
+      const bsGrid = document.getElementById('blendshapeGrid');
+      const bsKeys = ['mouthSmile', 'mouthFrown', 'jawOpen', 'eyeWide', 'browDown', 'browInnerUp'];
+      bsGrid.innerHTML = bsKeys.map(k => `
+        <div class="p-2 rounded-lg bg-night/80 border border-borderline text-center">
+          <div class="text-[9px] font-mono text-slate-400 truncate" title="${k}">${k}</div>
+          <div id="bs-${k}" class="text-xs font-mono font-bold text-lavender mt-0.5">0.00</div>
+        </div>
+      `).join('');
+
+      // API 키 복원
+      if (state.apiKey) {
+        document.getElementById('apiKeyInput').value = state.apiKey;
+      }
+    }
+
+    function setEmotionPreset(emotionKey, recordPoint = false) {
+      const profile = EMOTION_PROFILES[emotionKey];
+      if (!profile) return;
+      state.currentEmotion = emotionKey;
+      state.valence = profile.valence;
+      state.arousal = profile.arousal;
+      state.probs = { ...profile.probs };
+      state.blendshapes = { ...profile.blendshapes };
+      state.isIncongruent = false;
+
+      pushVaTrail(state.valence, state.arousal);
+      updateAllAffectiveUI();
+      if (recordPoint) {
+        addTimelinePoint(profile.name);
+      }
+    }
+
+    function pushVaTrail(v, a) {
+      state.vaTrail.push({ v, a });
+      if (state.vaTrail.length > 20) state.vaTrail.shift();
+    }
+
+    function updateAllAffectiveUI() {
+      const em = EMOTION_PROFILES[state.currentEmotion];
+
+      // 1) 오버레이 & 프리셋 하이라이트
+      document.getElementById('overlayEmoji').textContent = em.emoji;
+      document.getElementById('overlayEmotion').textContent = em.name;
+      document.getElementById('overlayConfidence').textContent = `${state.probs[state.currentEmotion].toFixed(1)}%`;
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.emotion === state.currentEmotion;
+        btn.className = `preset-btn btn-pill flex flex-col items-center justify-center py-2 px-1.5 !rounded-2xl cursor-pointer ${
+          active ? 'btn-pill-active' : 'btn-pill-soft'
+        }`;
+      });
+
+      // 2) 6종 감정 바 & Blendshape
+      EMOTION_KEYS.forEach(k => {
+        const val = Math.round(state.probs[k] || 0);
+        document.getElementById(`prob-text-${k}`).textContent = `${val}%`;
+        document.getElementById(`prob-bar-${k}`).style.width = `${val}%`;
+      });
+
+      Object.entries(state.blendshapes).forEach(([k, v]) => {
+        const el = document.getElementById(`bs-${k}`);
+        if (el) el.textContent = Math.max(0, Math.min(1, v)).toFixed(2);
+      });
+
+      // 3) Russell 2D 좌표 UI
+      const vStr = `${state.valence >= 0 ? '+' : ''}${state.valence.toFixed(2)}`;
+      const aStr = `${state.arousal >= 0 ? '+' : ''}${state.arousal.toFixed(2)}`;
+      document.getElementById('vaHeaderBadge').textContent = `V: ${vStr} | A: ${aStr}`;
+      document.getElementById('valenceValText').textContent = vStr;
+      document.getElementById('arousalValText').textContent = aStr;
+      document.getElementById('valenceBar').style.width = `${((state.valence + 1) / 2) * 100}%`;
+      document.getElementById('arousalBar').style.width = `${((state.arousal + 1) / 2) * 100}%`;
+
+      const quad = getQuadrantInfo(state.valence, state.arousal);
+      const qEl = document.getElementById('quadrantLabel');
+      qEl.textContent = quad.label;
+      qEl.className = `text-sm font-bold mt-1 ${quad.color}`;
+
+      drawVaCanvas();
+
+      // 4) 페르소나 배지 & 불일치 패널 & 고양이 아바타
+      const persona = getActivePersona();
+      const pBadge = document.getElementById('personaBadge');
+      pBadge.textContent = persona.badge;
+      pBadge.className = `px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${persona.badgeClass}`;
+
+      updateCongruenceUI();
+      updateCatAvatarUI();
+      updateSystemPromptViewer();
+    }
+
+    function updateCongruenceUI() {
+      const badge = document.getElementById('congruenceBadge');
+      const desc = document.getElementById('congruenceDesc');
+      if (state.isIncongruent) {
+        badge.textContent = '불일치 감지!';
+        badge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-amberwarm/20 text-amberwarm border border-amberwarm/60 animate-pulse';
+        desc.innerHTML = `<span class="text-amberwarm font-semibold">언어-비언어 불일치 포착:</span> 텍스트는 긍정/방어적이나 표정(Valence ${state.valence.toFixed(2)})에서 숨겨진 피로·우울 신호가 감지되었습니다.`;
+      } else {
+        badge.textContent = '정상 동기화';
+        badge.className = 'px-2 py-0.5 text-[11px] font-semibold rounded-full bg-mint/15 text-mint border border-mint/40';
+        desc.textContent = '비언어적 표정(Valence)과 사용자 발화 텍스트의 정서 방향이 조화를 이루고 있습니다.';
+      }
+    }
+
+    function updateCatAvatarUI() {
+      const headGroup = document.getElementById('catHeadGroup');
+      const eyes = document.getElementById('catEyes');
+      const mouth = document.getElementById('catMouth');
+      const aura = document.getElementById('catAura');
+      const wrapper = document.getElementById('catAvatarWrapper');
+      const symbol = document.getElementById('catStatusSymbol');
+      const tag = document.getElementById('catStateTag');
+      const thought = document.getElementById('catThoughtText');
+
+      headGroup.style.transform = 'rotate(0deg)';
+      eyes.setAttribute('class', 'cat-blink');
+      symbol.setAttribute('opacity', '0');
+
+      if (state.isIncongruent) {
+        headGroup.style.transform = 'rotate(8deg)';
+        aura.setAttribute('stroke', '#FBBF24');
+        wrapper.style.background = 'radial-gradient(circle, rgba(251,191,36,0.25) 0%, transparent 70%)';
+        mouth.setAttribute('d', 'M55 76 Q60 73 65 76');
+        symbol.textContent = '?';
+        symbol.setAttribute('fill', '#FBBF24');
+        symbol.setAttribute('opacity', '1');
+        tag.textContent = '속마음 포착';
+        tag.className = 'px-2.5 py-0.5 text-[11px] rounded-full bg-amberwarm/20 text-amberwarm border border-amberwarm/40';
+        thought.textContent = '"괜찮다고 말했지만… 집사 눈가가 조금 무거워 보여. 내 앞에서는 숨기지 마."';
+      } else if (state.valence < 0 && state.arousal < 0) {
+        aura.setAttribute('stroke', '#7DD3FC');
+        wrapper.style.background = 'radial-gradient(circle, rgba(125,211,252,0.22) 0%, transparent 70%)';
+        mouth.setAttribute('d', 'M54 76 Q60 74 66 76');
+        tag.textContent = '무릎 위 온기';
+        tag.className = 'px-2.5 py-0.5 text-[11px] rounded-full bg-skyblue/15 text-skyblue border border-skyblue/35';
+        thought.textContent = '"오늘은 많이 지쳤구나. 아무 말 안 해도 괜찮아, 내가 옆에 가만히 기대어 있을게."';
+      } else if (state.valence < 0 && state.arousal >= 0) {
+        eyes.setAttribute('class', 'cat-eyekiss');
+        aura.setAttribute('stroke', '#34D399');
+        wrapper.style.background = 'radial-gradient(circle, rgba(52,211,153,0.28) 0%, transparent 70%)';
+        mouth.setAttribute('d', 'M54 75 Q60 77 66 75');
+        tag.textContent = '눈키스 진정 중';
+        tag.className = 'px-2.5 py-0.5 text-[11px] rounded-full bg-lavender/15 text-lavender border border-lavender/35';
+        thought.textContent = '"마음이 조금 바쁘고 긴장됐지? 나랑 같이 천천히 눈 감았다 뜨며 숨을 고르자."';
+      } else if (state.currentEmotion === 'joy') {
+        aura.setAttribute('stroke', '#FBBF24');
+        wrapper.style.background = 'radial-gradient(circle, rgba(251,191,36,0.22) 0%, transparent 70%)';
+        mouth.setAttribute('d', 'M52 74 Q60 82 68 74');
+        symbol.textContent = '✨';
+        symbol.setAttribute('fill', '#FBBF24');
+        symbol.setAttribute('opacity', '1');
+        tag.textContent = '기분 좋은 우다다';
+        tag.className = 'px-2.5 py-0.5 text-[11px] rounded-full bg-amberwarm/15 text-amberwarm border border-amberwarm/35';
+        thought.textContent = '"집사 표정이 환하니까 나까지 덩달아 기분이 좋아! 오늘 좋은 일이 있었나 봐?"';
+      } else {
+        aura.setAttribute('stroke', '#6EE7B7');
+        wrapper.style.background = 'radial-gradient(circle, rgba(110,231,183,0.22) 0%, transparent 70%)';
+        mouth.setAttribute('d', 'M53 75 Q60 80 67 75');
+        tag.textContent = '식빵 굽는 중';
+        tag.className = 'px-2.5 py-0.5 text-[11px] rounded-full bg-mint/15 text-mint border border-mint/30';
+        thought.textContent = '"집사 표정이 한결 편안해 보여. 나도 옆에서 같이 숨 고르고 있어."';
+      }
+    }
+
+    /* =========================================================================
+       5. Russell 2D 정서 좌표계 Canvas 렌더링
+       ========================================================================= */
+    function drawVaCanvas() {
+      const canvas = document.getElementById('vaCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(180, Math.floor(rect.width));
+      if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.41;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // 4분면 은은한 배경
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.05)'; ctx.fillRect(cx, 0, cx, cy); // Q1
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.05)'; ctx.fillRect(0, 0, cx, cy); // Q2
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.05)'; ctx.fillRect(0, cy, cx, cy); // Q3
+      ctx.fillStyle = 'rgba(110, 231, 183, 0.05)'; ctx.fillRect(cx, cy, cx, cy); // Q4
+
+      // 동심원
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1;
+      [0.5, 1.0].forEach(scale => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // X, Y 축
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(10, cy); ctx.lineTo(size - 10, cy);
+      ctx.moveTo(cx, 10); ctx.lineTo(cx, size - 10);
+      ctx.stroke();
+
+      // 축/사분면 텍스트
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 10px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('+Arousal', cx, 14);
+      ctx.fillText('-Arousal', cx, size - 6);
+
+      ctx.font = '500 9.5px "Noto Sans KR", sans-serif';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.65)';
+      ctx.textAlign = 'left';
+      ctx.fillText('긴장/분노', 8, 26);
+      ctx.fillText('우울/피로', 8, size - 16);
+      ctx.textAlign = 'right';
+      ctx.fillText('기쁨/활력', size - 8, 26);
+      ctx.fillText('평온/이완', size - 8, size - 16);
+
+      // 이동 궤적 (Trail)
+      if (state.vaTrail.length > 1) {
+        ctx.beginPath();
+        state.vaTrail.forEach((pt, idx) => {
+          const px = cx + pt.v * r;
+          const py = cy - pt.a * r;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      // 현재 위치 빛나는 점
+      const curX = cx + state.valence * r;
+      const curY = cy - state.arousal * r;
+      const grad = ctx.createRadialGradient(curX, curY, 2, curX, curY, 14);
+      grad.addColorStop(0, 'rgba(125, 211, 252, 0.9)');
+      grad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(curX, curY, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       6. 468 랜드마크 시뮬레이션 & MediaPipe 웹캠 파이프라인
+       ========================================================================= */
+    function drawSimulationFace(ctx, w, h, time) {
+      ctx.clearRect(0, 0, w, h);
+
+      // 은은한 스캔 그리드 배경
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 28) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      if (state.meshMode === 'none') return;
+
+      const cx = w / 2;
+      const cy = h * 0.45 + Math.sin(time * 0.002) * 3;
+      const scale = Math.min(w, h) * 0.34;
+      const bs = state.blendshapes;
+
+      // 얼굴 윤곽
+      const contourPts = [];
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const rx = scale * 0.82 * (1 - 0.08 * Math.sin(ang));
+        const ry = scale * 1.05;
+        contourPts.push([cx + Math.cos(ang) * rx, cy + Math.sin(ang) * ry]);
+      }
+
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      contourPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+      ctx.stroke();
+
+      // 눈썹
+      const browLift = -bs.browInnerUp * 12 + bs.browDown * 10;
+      const drawBrow = (dir) => {
+        ctx.strokeStyle = '#34D399';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * scale * 0.16, cy - scale * 0.30 + browLift);
+        ctx.quadraticCurveTo(
+          cx + dir * scale * 0.35, cy - scale * 0.40 - bs.browInnerUp * 6 + bs.browDown * 6,
+          cx + dir * scale * 0.52, cy - scale * 0.28 + bs.browDown * 4
+        );
+        ctx.stroke();
+      };
+      drawBrow(-1); drawBrow(1);
+
+      // 눈
+      const blinkFactor = (Math.sin(time * 0.0025) > 0.97) ? 0.15 : 1;
+      const eyeH = (scale * 0.09 + bs.eyeWide * 7) * blinkFactor;
+      const drawEye = (dir) => {
+        ctx.strokeStyle = '#A3E635';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(cx + dir * scale * 0.33, cy - scale * 0.12, scale * 0.15, Math.max(1.5, eyeH), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.5)';
+        ctx.beginPath();
+        ctx.arc(cx + dir * scale * 0.33, cy - scale * 0.12, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawEye(-1); drawEye(1);
+
+      // 코
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - scale * 0.14);
+      ctx.lineTo(cx - scale * 0.06, cy + scale * 0.10);
+      ctx.lineTo(cx + scale * 0.06, cy + scale * 0.10);
+      ctx.stroke();
+
+      // 입
+      const mouthY = cy + scale * 0.36;
+      const mouthW = scale * 0.30;
+      const curve = (bs.mouthSmile - bs.mouthFrown) * 20;
+      const openH = bs.jawOpen * 22;
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - mouthW, mouthY);
+      ctx.quadraticCurveTo(cx, mouthY + curve - openH * 0.35, cx + mouthW, mouthY);
+      if (openH > 3) {
+        ctx.quadraticCurveTo(cx, mouthY + curve + openH, cx - mouthW, mouthY);
+      }
+      ctx.stroke();
+
+      // 전체 메쉬 모드 시 468 홀로그램 랜드마크 점군 분포
+      if (state.meshMode === 'full') {
+        ctx.fillStyle = 'rgba(110, 231, 183, 0.72)';
+        for (let i = 0; i < 180; i++) {
+          const rNorm = Math.sqrt((i + 0.5) / 180);
+          const theta = i * 2.39996;
+          const px = cx + Math.cos(theta) * rNorm * scale * 0.78;
+          const py = cy + Math.sin(theta) * rNorm * scale * 0.98;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    async function enableWebcamMode() {
+      try {
+        showToast('웹캠 및 MediaPipe 468 랜드마크 모델을 불러오는 중...', 'info');
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        const video = document.getElementById('webcamVideo');
+        video.srcObject = stream;
+        await video.play();
+        state.webcamStream = stream;
+
+        if (!state.faceLandmarker) {
+          const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+          const filesetResolver = await vision.FilesetResolver.forVisionTasks(
+            'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+          );
+          const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+          try {
+            state.faceLandmarker = await vision.FaceLandmarker.createFromOptions(filesetResolver, {
+              baseOptions: { modelAssetPath, delegate: 'GPU' },
+              outputFaceBlendshapes: true,
+              runningMode: 'VIDEO',
+              numFaces: 1
+            });
+          } catch (gpuErr) {
+            console.info('[MediaPipe] GPU delegate 미지원 환경으로 CPU delegate로 전환합니다.');
+            state.faceLandmarker = await vision.FaceLandmarker.createFromOptions(filesetResolver, {
+              baseOptions: { modelAssetPath, delegate: 'CPU' },
+              outputFaceBlendshapes: true,
+              runningMode: 'VIDEO',
+              numFaces: 1
+            });
+          }
+        }
+
+        state.lastVideoTime = -1;
+        state.lastLandmarks = null;
+        state.visionMode = 'webcam';
+        state.isCalibrated = false;
+        state.isCalibrating = true;
+        state.calibrationWarmup = 15;
+        state.calibrationFrames = [];
+        state.geoCalibrationFrames = [];
+        state.geoBaseline = null;
+        state.smoothedProbs = { ...EMOTION_PROFILES.calm.probs };
+
+        document.getElementById('calibrationBadge').textContent = '자동보정중...';
+        document.getElementById('calibrationBadge').className = 'ml-auto text-[11px] font-mono px-3 py-1 rounded-full bg-amberwarm/15 text-amberwarm border border-amberwarm/40';
+        document.getElementById('webcamBtn').className = 'btn-pill btn-pill-active px-3.5 py-1.5 text-xs font-medium cursor-pointer';
+        document.getElementById('simBtn').className = 'btn-pill btn-pill-soft px-3.5 py-1.5 text-xs font-medium cursor-pointer';
+        document.getElementById('visionSourceBadge').textContent = '실시간 웹캠 + 468 랜드마크';
+        showToast('웹캠 시작! 1초간 무표정으로 정면을 봐주세요 (자동 기준선 보정 중)', 'info');
+      } catch (err) {
+        console.warn('Webcam/MediaPipe fallback:', err);
+        showToast('웹캠 권한이 거부되었거나 지원되지 않아 시뮬레이션 모드를 유지합니다.', 'warn');
+        enableSimulationMode();
+      }
+    }
+
+    function enableSimulationMode() {
+      if (state.webcamStream) {
+        state.webcamStream.getTracks().forEach(t => t.stop());
+        state.webcamStream = null;
+      }
+      state.visionMode = 'simulation';
+      document.getElementById('simBtn').className = 'btn-pill btn-pill-active px-3.5 py-1.5 text-xs font-medium cursor-pointer';
+      document.getElementById('webcamBtn').className = 'btn-pill btn-pill-soft px-3.5 py-1.5 text-xs font-medium cursor-pointer';
+      document.getElementById('visionSourceBadge').textContent = '홀로그램 시뮬레이션 + 468 랜드마크';
+    }
+
+    // 468개 3D 안면 랜드마크에서 미간·눈썹·입꼬리의 기하학적 정서 특징(거리 비율) 추출
+    function extractGeometricFeatures(lm) {
+      if (!lm || lm.length < 400) return null;
+      const dist = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
+      const eyeSpan = Math.max(0.05, dist(33, 263));
+
+      const glabellaGap = dist(107, 336) / eyeSpan;
+      const browHeight = (((lm[159].y - lm[105].y) + (lm[386].y - lm[334].y)) * 0.5) / eyeSpan;
+      const sadBrowTilt = (((lm[70].y - lm[107].y) + (lm[300].y - lm[336].y)) * 0.5) / eyeSpan;
+      const lipCenterY = (lm[13].y + lm[14].y) * 0.5;
+      const mouthCornerDrop = (((lm[61].y + lm[291].y) * 0.5) - lipCenterY) / eyeSpan;
+      const lipThickness = dist(0, 17) / eyeSpan;
+
+      return { glabellaGap, browHeight, sadBrowTilt, mouthCornerDrop, lipThickness };
+    }
+
+    // 웹캠 캔버스 위에 선 없이 깔끔한 랜드마크 점만 렌더링 (object-cover 비율 보정 포함)
+    function drawWebcamContours(ctx, landmarks, w, h, video) {
+      const vw = (video && video.videoWidth) ? video.videoWidth : w;
+      const vh = (video && video.videoHeight) ? video.videoHeight : h;
+      const scale = Math.max(w / vw, h / vh);
+      const renderedW = vw * scale;
+      const renderedH = vh * scale;
+      const offsetX = (w - renderedW) * 0.5;
+      const offsetY = (h - renderedH) * 0.5;
+
+      const toPt = (idx) => [
+        offsetX + (1 - landmarks[idx].x) * renderedW,
+        offsetY + landmarks[idx].y * renderedH
+      ];
+
+      if (state.meshMode === 'full') {
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.85)';
+        for (let i = 0; i < landmarks.length; i++) {
+          const [lx, ly] = toPt(i);
+          ctx.beginPath();
+          ctx.arc(lx, ly, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
+
+      if (state.meshMode === 'contour') {
+        const KEY_POINTS = [
+          10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
+          152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109,
+          33, 160, 158, 133, 153, 144, 362, 385, 387, 263, 373, 380,
+          70, 63, 105, 66, 107, 336, 296, 334, 293, 300,
+          61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185
+        ];
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.85)';
+        for (let i = 0; i < KEY_POINTS.length; i++) {
+          const [lx, ly] = toPt(KEY_POINTS[i]);
+          ctx.beginPath();
+          ctx.arc(lx, ly, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function processWebcamBlendshapes(categories, landmarks = null) {
+      const getScore = (name) => categories.find(c => c.categoryName === name)?.score || 0;
+      const geo = extractGeometricFeatures(landmarks);
+
+      const raw = {
+        mouthSmile: (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2,
+        mouthFrown: (getScore('mouthFrownLeft') + getScore('mouthFrownRight')) / 2,
+        jawOpen: getScore('jawOpen'),
+        eyeWide: (getScore('eyeWideLeft') + getScore('eyeWideRight')) / 2,
+        browDown: (getScore('browDownLeft') + getScore('browDownRight')) / 2,
+        browInnerUp: getScore('browInnerUp'),
+        noseSneer: (getScore('noseSneerLeft') + getScore('noseSneerRight')) / 2,
+        mouthPress: (getScore('mouthPressLeft') + getScore('mouthPressRight')) / 2,
+        mouthStretch: (getScore('mouthStretchLeft') + getScore('mouthStretchRight')) / 2,
+        mouthShrugLower: getScore('mouthShrugLower'),
+        eyeSquint: (getScore('eyeSquintLeft') + getScore('eyeSquintRight')) / 2,
+        mouthRollLower: getScore('mouthRollLower'),
+        mouthPucker: getScore('mouthPucker'),
+        browOuterUp: (getScore('browOuterUpLeft') + getScore('browOuterUpRight')) / 2,
+        mouthUpperUp: (getScore('mouthUpperUpLeft') + getScore('mouthUpperUpRight')) / 2
+      };
+
+      // 12프레임 무표정 기준선 보정
+      if (state.isCalibrating) {
+        if (state.calibrationWarmup > 0) {
+          state.calibrationWarmup--;
+          return;
+        }
+        state.calibrationFrames.push(raw);
+        if (geo) state.geoCalibrationFrames.push(geo);
+        if (state.calibrationFrames.length >= 12) {
+          Object.keys(raw).forEach(k => {
+            state.baselineOffset[k] = state.calibrationFrames.reduce((s, f) => s + f[k], 0) / 12;
+          });
+          if (state.geoCalibrationFrames.length > 0) {
+            const n = state.geoCalibrationFrames.length;
+            state.geoBaseline = {
+              glabellaGap: state.geoCalibrationFrames.reduce((s, f) => s + f.glabellaGap, 0) / n,
+              browHeight: state.geoCalibrationFrames.reduce((s, f) => s + f.browHeight, 0) / n,
+              sadBrowTilt: state.geoCalibrationFrames.reduce((s, f) => s + f.sadBrowTilt, 0) / n,
+              mouthCornerDrop: state.geoCalibrationFrames.reduce((s, f) => s + f.mouthCornerDrop, 0) / n,
+              lipThickness: state.geoCalibrationFrames.reduce((s, f) => s + f.lipThickness, 0) / n
+            };
+          }
+          state.isCalibrating = false;
+          state.isCalibrated = true;
+          state.smoothedProbs = { ...EMOTION_PROFILES.calm.probs };
+          document.getElementById('calibrationBadge').textContent = '보정완료';
+          document.getElementById('calibrationBadge').className = 'ml-auto text-[11px] font-mono px-3 py-1 rounded-full bg-mint/15 text-mint border border-mint/40';
+          showToast('무표정 기준선(Blendshape + 미간/입꼬리 좌표) 보정 완료!', 'success');
+        }
+        return;
+      }
+
+      const CALIB_DEADZONE = {
+        mouthSmile: 0.050,
+        mouthFrown: 0.022,
+        jawOpen: 0.045,
+        eyeWide: 0.040,
+        browDown: 0.021,
+        browInnerUp: 0.020,
+        noseSneer: 0.020,
+        mouthPress: 0.028,
+        mouthStretch: 0.025,
+        mouthShrugLower: 0.030,
+        eyeSquint: 0.038,
+        mouthRollLower: 0.025,
+        mouthPucker: 0.030,
+        browOuterUp: 0.030,
+        mouthUpperUp: 0.026
+      };
+
+      const RESTING_FLOOR = {
+        mouthSmile: 0.08,
+        mouthFrown: 0.14,
+        jawOpen: 0.07,
+        eyeWide: 0.08,
+        browDown: 0.08,
+        browInnerUp: 0.11,
+        noseSneer: 0.08,
+        mouthPress: 0.10,
+        mouthStretch: 0.09,
+        mouthShrugLower: 0.13,
+        eyeSquint: 0.12,
+        mouthRollLower: 0.10,
+        mouthPucker: 0.10,
+        browOuterUp: 0.10,
+        mouthUpperUp: 0.09
+      };
+
+      const d = {};
+      Object.keys(raw).forEach(k => {
+        const ref = state.isCalibrated
+          ? (state.baselineOffset[k] + (CALIB_DEADZONE[k] || 0.03))
+          : (RESTING_FLOOR[k] || 0.10);
+        d[k] = Math.max(0, raw[k] - ref);
+      });
+
+      // UI의 6대 핵심 Blendshape 카드는 보정된 순수 변화량 표시
+      state.blendshapes = {
+        mouthSmile: d.mouthSmile,
+        mouthFrown: d.mouthFrown,
+        jawOpen: d.jawOpen,
+        eyeWide: d.eyeWide,
+        browDown: d.browDown,
+        browInnerUp: d.browInnerUp
+      };
+
+      // 3D 랜드마크 기반 미간·눈썹·입꼬리 기하학 변화량(ΔGeo) 산출 (중간 균형 데드존 적용)
+      let geoGlabella = 0, geoBrowDrop = 0, geoSadBrow = 0, geoMouthDrop = 0, geoLipPress = 0;
+      if (geo && state.geoBaseline) {
+        geoGlabella = Math.max(0, (state.geoBaseline.glabellaGap - geo.glabellaGap) - 0.013);
+        geoBrowDrop = Math.max(0, (state.geoBaseline.browHeight - geo.browHeight) - 0.0135);
+        geoSadBrow = Math.max(0, (geo.sadBrowTilt - state.geoBaseline.sadBrowTilt) - 0.010);
+        geoMouthDrop = Math.max(0, (geo.mouthCornerDrop - state.geoBaseline.mouthCornerDrop) - 0.012);
+        geoLipPress = Math.max(0, (state.geoBaseline.lipThickness - geo.lipThickness) - 0.015);
+      }
+      state.lastGlabellaIntensity = Math.min(1, d.browDown * 3.2 + geoGlabella * 13 + geoBrowDrop * 10);
+
+      const sens = state.sensitivity;
+      const glareSquint = Math.max(0, d.eyeSquint - d.mouthSmile * 0.9);
+
+      const rawScores = {
+        joy: (
+          d.mouthSmile * 4.2 +
+          d.eyeSquint * d.mouthSmile * 2.2 -
+          d.mouthFrown * 2.5 -
+          d.browDown * 2.0
+        ) * sens,
+        sadness: (
+          d.mouthFrown * 5.0 +
+          d.browInnerUp * 4.4 +
+          d.mouthShrugLower * 3.2 +
+          geoSadBrow * 15.0 +
+          geoMouthDrop * 13.0 +
+          d.mouthPucker * 1.4 -
+          d.browDown * 1.8 -
+          d.mouthSmile * 2.5
+        ) * sens,
+        surprise: (
+          d.jawOpen * 3.8 +
+          d.eyeWide * 3.8 +
+          d.browOuterUp * 2.2 -
+          d.browDown * 2.0
+        ) * sens,
+        anger: (
+          d.browDown * 5.8 +
+          geoGlabella * 17.0 +
+          geoBrowDrop * 12.5 +
+          d.noseSneer * 4.8 +
+          d.mouthUpperUp * 2.6 +
+          d.mouthPress * 2.8 +
+          geoLipPress * 8.5 +
+          glareSquint * 1.6 -
+          d.mouthSmile * 2.4
+        ) * sens,
+        anxiety: (
+          d.mouthStretch * 4.4 +
+          d.mouthRollLower * 3.8 +
+          (d.browInnerUp * 2.6 + d.eyeWide * 2.4) +
+          d.mouthPress * 1.6 -
+          d.mouthSmile * 2.0
+        ) * sens
+      };
+
+      const maxActive = Math.max(
+        rawScores.joy, rawScores.sadness, rawScores.surprise, rawScores.anger, rawScores.anxiety
+      );
+      const scores = {
+        ...rawScores,
+        calm: Math.max(0.08, 0.80 - maxActive * 0.50)
+      };
+
+      const expVals = EMOTION_KEYS.map(k => Math.exp(Math.min(5.0, Math.max(0, scores[k]) * 3.2)));
+      const expSum = expVals.reduce((a, b) => a + b, 0);
+
+      if (!state.smoothedProbs) {
+        state.smoothedProbs = { ...EMOTION_PROFILES.calm.probs };
+      }
+
+      let bestKey = 'calm';
+      let bestVal = -1;
+      EMOTION_KEYS.forEach((k, idx) => {
+        const targetProb = (expVals[idx] / expSum) * 100;
+        state.smoothedProbs[k] = state.smoothedProbs[k] * 0.65 + targetProb * 0.35;
+        state.probs[k] = state.smoothedProbs[k];
+        if (state.probs[k] > bestVal) {
+          bestVal = state.probs[k];
+          bestKey = k;
+        }
+      });
+
+      state.currentEmotion = bestKey;
+      let v = 0, a = 0;
+      EMOTION_KEYS.forEach(k => {
+        const wProb = state.probs[k] / 100;
+        v += EMOTION_PROFILES[k].valence * wProb;
+        a += EMOTION_PROFILES[k].arousal * wProb;
+      });
+      state.valence = Math.max(-1, Math.min(1, v));
+      state.arousal = Math.max(-1, Math.min(1, a));
+
+      pushVaTrail(state.valence, state.arousal);
+      updateAllAffectiveUI();
+    }
+
+    function startVisionLoop() {
+      const video = document.getElementById('webcamVideo');
+      const canvas = document.getElementById('faceCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function renderFrame(now) {
+        state.frameCount++;
+        if (now - state.lastFrameTime >= 1000) {
+          state.fps = state.frameCount;
+          state.frameCount = 0;
+          state.lastFrameTime = now;
+          document.getElementById('fpsBadge').textContent = `${state.fps} FPS`;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = Math.max(225, Math.floor(rect.height));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        if (state.visionMode === 'webcam' && state.webcamStream && video.readyState >= 2) {
+          video.classList.remove('hidden');
+          ctx.clearRect(0, 0, w, h);
+
+          if (state.faceLandmarker && video.currentTime !== state.lastVideoTime && video.videoWidth > 0) {
+            state.lastVideoTime = video.currentTime;
+            const safeTimestamp = Math.max(state.lastDetectTimestamp + 1, Math.floor(now));
+            state.lastDetectTimestamp = safeTimestamp;
+            try {
+              const results = state.faceLandmarker.detectForVideo(video, safeTimestamp);
+              if (results.faceLandmarks && results.faceLandmarks.length > 0) {
+                state.lastLandmarks = results.faceLandmarks[0];
+              } else {
+                state.lastLandmarks = null;
+              }
+              if (results.faceBlendshapes && results.faceBlendshapes.length > 0) {
+                processWebcamBlendshapes(results.faceBlendshapes[0].categories, state.lastLandmarks);
+              }
+            } catch (detectErr) {
+              console.warn('[MediaPipe Frame Skip]', detectErr);
+            }
+          }
+
+          if (state.lastLandmarks && state.meshMode !== 'none') {
+            drawWebcamContours(ctx, state.lastLandmarks, w, h, video);
+          }
+        } else {
+          video.classList.add('hidden');
+          drawSimulationFace(ctx, w, h, now);
+        }
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    /* =========================================================================
+       7. 시계열 감정 변화 추적 (Chart.js) 및 CSV 로그
+       ========================================================================= */
+    let timelineChart = null;
+
+    function initTimelineChart() {
+      const ctx = document.getElementById('timelineChart').getContext('2d');
+      timelineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: state.timelineLabels,
+          datasets: [
+            {
+              label: 'Valence (긍정 ↔ 부정)',
+              data: state.timelineValence,
+              borderColor: '#34D399',
+              backgroundColor: 'rgba(52, 211, 153, 0.14)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 4,
+              pointBackgroundColor: '#0A1612',
+              pointBorderColor: '#34D399',
+              pointBorderWidth: 2
+            },
+            {
+              label: 'Arousal (각성 ↔ 이완)',
+              data: state.timelineArousal,
+              borderColor: '#A3E635',
+              backgroundColor: 'transparent',
+              borderWidth: 2.2,
+              borderDash: [5, 5],
+              tension: 0.35,
+              pointRadius: 4,
+              pointBackgroundColor: '#0A1612',
+              pointBorderColor: '#A3E635',
+              pointBorderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: {
+                color: '#CBD5E1',
+                font: { family: '"Noto Sans KR", sans-serif', size: 11 }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(35, 66, 55, 0.45)' },
+              ticks: { color: '#94A3B8', font: { size: 11 } }
+            },
+            y: {
+              min: -1.0,
+              max: 1.0,
+              grid: { color: 'rgba(35, 66, 55, 0.45)' },
+              ticks: { color: '#94A3B8', stepSize: 0.2, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function addTimelinePoint(eventLabel = '') {
+      const label = eventLabel ? `${getTimeStr()} (${eventLabel})` : getTimeStr();
+      state.timelineLabels.push(label);
+      state.timelineValence.push(Number(state.valence.toFixed(2)));
+      state.timelineArousal.push(Number(state.arousal.toFixed(2)));
+
+      if (state.timelineLabels.length > 18) {
+        state.timelineLabels.shift();
+        state.timelineValence.shift();
+        state.timelineArousal.shift();
+      }
+      if (timelineChart) timelineChart.update();
+
+      state.csvLogs.push({
+        timestamp: new Date().toISOString(),
+        event: eventLabel || '실시간 샘플링',
+        emotion: EMOTION_PROFILES[state.currentEmotion].name,
+        valence: state.valence.toFixed(3),
+        arousal: state.arousal.toFixed(3),
+        isIncongruent: state.isIncongruent ? 'TRUE' : 'FALSE',
+        persona: getActivePersona().shortName,
+        userText: state.lastUserText
+      });
+    }
+
+    function startRealtimeTimelineSampler() {
+      setInterval(() => {
+        if (state.visionMode === 'webcam') {
+          addTimelinePoint(EMOTION_PROFILES[state.currentEmotion].name);
+        }
+      }, 4000);
+    }
+
+    function downloadCsvLogs() {
+      if (state.csvLogs.length === 0) {
+        showToast('기록된 정서 로그가 없습니다.', 'warn');
+        return;
+      }
+      const headers = ['Timestamp', 'Event', 'DetectedEmotion', 'Valence', 'Arousal', 'Incongruence', 'ActivePersona', 'UserText'];
+      const rows = state.csvLogs.map(r =>
+        [r.timestamp, r.event, r.emotion, r.valence, r.arousal, r.isIncongruent, r.persona, `"${(r.userText || '').replace(/"/g, '""')}"`].join(',')
+      );
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PurrLoop_AffectiveLog_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV 정서 세션 로그가 다운로드되었습니다.', 'success');
+    }
+
+    /* =========================================================================
+       8. 언어-비언어 불일치(Incongruence) 탐지 & Gemini 2.5 Flash / 데모 챗봇
+       ========================================================================= */
+    function analyzeTextSentiment(text) {
+      const positiveKeywords = ['괜찮아', '아무렇지 않아', '행복', '좋아', '신나', '기뻐', '완벽', '웃겨', '잘됐어', '감사', '편안', '즐거'];
+      const negativeKeywords = ['우울', '지쳐', '지치고', '힘들', '불안', '긴장', '화나', '짜증', '슬퍼', '외로', '번아웃', '막막', '피곤', '눈물'];
+
+      let posScore = 0;
+      let negScore = 0;
+      positiveKeywords.forEach(w => { if (text.includes(w)) posScore++; });
+      negativeKeywords.forEach(w => { if (text.includes(w)) negScore++; });
+
+      if (posScore > negScore) return 'positive';
+      if (negScore > posScore) return 'negative';
+      return 'neutral';
+    }
+
+    function detectIncongruence(text) {
+      const textValence = analyzeTextSentiment(text);
+      const isNegativeFace = state.valence <= -0.25 || ['sadness', 'anger', 'anxiety'].includes(state.currentEmotion);
+      const isPositiveFace = state.valence >= 0.35 && ['joy', 'calm'].includes(state.currentEmotion);
+
+      if (textValence === 'positive' && isNegativeFace) return true;
+      if (textValence === 'negative' && isPositiveFace) return true;
+      return false;
+    }
+
+    function appendChatMessage(role, content, metaLabel = '') {
+      const container = document.getElementById('chatMessages');
+      const wrapper = document.createElement('div');
+
+      if (role === 'user') {
+        const em = EMOTION_PROFILES[state.currentEmotion];
+        wrapper.className = 'flex justify-end';
+        wrapper.innerHTML = `
+          <div class="max-w-[82%] rounded-2xl rounded-tr-sm bg-lavender/20 border border-lavender/40 px-4 py-2.5 text-xs sm:text-sm text-white">
+            <div class="text-[10px] font-mono text-lavender/90 mb-1 flex items-center justify-end gap-1.5">
+              <span>표정: ${em.emoji} ${em.name}</span>
+              <span>| V:${state.valence >= 0 ? '+' : ''}${state.valence.toFixed(2)}, A:${state.arousal >= 0 ? '+' : ''}${state.arousal.toFixed(2)}</span>
+            </div>
+            <p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(content)}</p>
+          </div>
+        `;
+      } else {
+        const persona = getActivePersona();
+        const title = metaLabel || `반려묘 루프 · ${persona.shortName}`;
+        wrapper.className = 'flex items-start gap-2.5';
+        wrapper.innerHTML = `
+          <div class="w-8 h-8 rounded-full bg-lavender/20 border border-lavender/40 flex-shrink-0 flex items-center justify-center text-sm">🐱</div>
+          <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-night/90 border border-borderline px-4 py-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <div class="text-[11px] font-semibold ${state.isIncongruent ? 'text-amberwarm' : 'text-lavender'} mb-1">${title}</div>
+            <div class="whitespace-pre-wrap">${formatBotText(content)}</div>
+          </div>
+        `;
+      }
+
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function formatBotText(str) {
+      return escapeHtml(str).replace(/\*(.*?)\*/g, '<span class="italic text-slate-400">$1</span>');
+    }
+
+    function generateDemoReply(userText) {
+      const em = EMOTION_PROFILES[state.currentEmotion];
+      if (state.isIncongruent) {
+        return `*(고개를 살짝 갸웃하며 무릎 위로 조용히 올라온다)*\n말로는 "${userText}"라고 적어 주었지만, 내 눈에는 지금 집사 얼굴에 드리운 ${em.name}의 무게가 먼저 보여. 사회에서는 늘 괜찮은 척 버텨야 했겠지만, 적어도 내 앞에서는 억지로 웃지 않아도 돼. 오늘 가장 마음이 쓰였던 일 하나만 편하게 털어놔 줄래?`;
+      }
+      if (state.valence < 0 && state.arousal < 0) {
+        return `*(따뜻한 체온이 전해지도록 옆구리에 바짝 기대어 눕는다)*\n"${userText}"… 오늘 하루가 정말 길고 버거웠구나. 지금은 억지로 기운을 내려고 애쓰지 않아도 괜찮아. 내가 옆에서 조용히 그르렁거리며 곁을 지킬 테니, 잠시만 아무 생각 없이 숨을 내려놓자.`;
+      }
+      if (state.valence < 0 && state.arousal >= 0) {
+        return `*(천천히 눈을 감았다 뜨며 집사에게 안심의 눈키스를 보낸다)*\n지금 어깨와 미간에 긴장이 많이 쌓여 있는 게 느껴져. 다가오는 일 때문에 마음이 조급하겠지만, 한 번에 다 해내지 않아도 괜찮아. 아래 '4-7-8 고양이 그르렁 호흡 가이드'를 눌러서 나랑 같이 심장 박동부터 천천히 낮춰보자.`;
+      }
+      return `*(앞발을 가지런히 모으고 꼬리를 살랑이며 다정하게 바라본다)*\n지금처럼 차분하고 긍정적인 에너지(Valence ${state.valence >= 0 ? '+' : ''}${state.valence.toFixed(2)})를 품고 있는 집사 모습이 참 보기 좋아. "${userText}"에 대한 이야기를 나누면서 오늘 느낀 이 좋은 온기를 오래 간직할 수 있도록 내가 곁에서 함께 응원할게!`;
+    }
+
+    async function callGeminiApi(userText) {
+      const systemInstruction = buildDynamicSystemPrompt();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+
+      const contents = [
+        ...state.chatHistory.slice(-6),
+        { role: 'user', parts: [{ text: userText }] }
+      ];
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig: { temperature: 0.75, maxOutputTokens: 350 }
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!reply) throw new Error('응답 텍스트가 비어 있습니다.');
+      return reply.trim();
+    }
+
+    async function handleSendMessage(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      state.lastUserText = text;
+      state.isIncongruent = detectIncongruence(text);
+      updateAllAffectiveUI();
+
+      appendChatMessage('user', text);
+      addTimelinePoint(state.isIncongruent ? '불일치 감지' : '대화 입력');
+
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+      sendBtn.textContent = '생각 중...';
+
+      try {
+        let replyText = '';
+        if (state.useLiveApi && state.apiKey) {
+          replyText = await callGeminiApi(text);
+        } else {
+          await new Promise(r => setTimeout(r, 450));
+          replyText = generateDemoReply(text);
+        }
+
+        state.chatHistory.push({ role: 'user', parts: [{ text }] });
+        state.chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+        appendChatMessage('model', replyText);
+
+        // 공감 대화 후 정서 순환(Affective Loop) 미세 긍정 회복 시뮬레이션
+        if (state.valence < 0.2) {
+          state.valence = Math.min(0.45, state.valence + 0.14);
+          state.arousal = state.arousal > 0 ? Math.max(-0.15, state.arousal - 0.15) : Math.min(-0.10, state.arousal + 0.08);
+          pushVaTrail(state.valence, state.arousal);
+          updateAllAffectiveUI();
+          addTimelinePoint('공감 대화 후');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`Gemini API 호출 오류: ${err.message} (데모 응답으로 대체합니다)`, 'error');
+        appendChatMessage('model', generateDemoReply(text));
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<span>🐾</span> 전송';
+      }
+    }
+
+    function triggerIncongruenceTest() {
+      setEmotionPreset('sadness', false);
+      const testText = '나 완전 괜찮아, 아무렇지 않아';
+      document.getElementById('chatInput').value = '';
+      handleSendMessage(testText);
+      showToast('불일치 시나리오 실행: 슬픔 표정 + 방어적 텍스트 전송', 'warn');
+    }
+
+    /* =========================================================================
+       9. 7종 감정 맞춤형 AI 정서 전환 도구
+       ========================================================================= */
+    function runAffectiveTool(toolType) {
+      const isNeg = state.valence < 0;
+      const isHighArousal = state.arousal >= 0.2;
+
+      const responses = {
+        music: {
+          title: '🎧 맞춤 음악 추천 (ISO 원리 기반 정서 조율)',
+          body: isNeg
+            ? '*(귀를 쫑긋 세우며 잔잔한 선율을 들려준다)*\n현재 가라앉은 마음 주파수에 먼저 보폭을 맞춘 뒤 서서히 온기를 더하는 플레이리스트야.\n1. 백예린 - *Square (2017)*\n2. 검정치마 - *Everything*\n3. Lauv - *Paris in the Rain*'
+            : '*(꼬리로 박자를 맞추며 경쾌하게 발을 구른다)*\n지금의 편안하고 기분 좋은 에너지를 기분 좋게 확장해 주는 추천 곡들이야.\n1. 뉴진스 - *Ditto (Acoustic Ver.)*\n2. Coldplay - *Viva La Vida*\n3. 잔나비 - *주저하는 연인들을 위해*'
+        },
+        food: {
+          title: '🍵 2030 지친 하루 위로 푸드 처방',
+          body: isHighArousal
+            ? '*(따뜻한 머그잔 옆에 식빵을 굽고 앉는다)*\n긴장으로 예민해진 위장과 마음을 부드럽게 이완해 주는 메뉴를 골라봤어.\n• **추천 메뉴:** 따뜻한 단호박 크림스프 & 캐모마일 허브티\n• **이유:** 카페인 없이 체온을 높여 교감신경의 과열을 가라앉혀 줘.'
+            : '*(접시 앞을 킁킁거리며 다정하게 바라본다)*\n지친 퇴근길, 스스로를 다독이며 먹기 좋은 소울 푸드야.\n• **추천 메뉴:** 반숙 계란을 얹은 따뜻한 명란 아보카도 덮밥 & 유자차\n• **이유:** 트립토판과 비타민이 풍부해 세로토닌 합성과 피로 회복을 도와줘.'
+        },
+        color: {
+          title: '🍀 오늘의 행운 컬러 테라피',
+          body: isNeg
+            ? '*(따뜻한 햇살이 비치는 창가로 안내한다)*\n오늘 집사에게 필요한 색은 **웜 앰버 멜로우 (Warm Amber, #FBBF24)**야.\n노을빛을 닮은 부드러운 호박색은 정서적 고립감을 덜어주고 심리적 안전감과 온기를 회복시켜 줘.'
+            : '*(싱그러운 풀잎 냄새를 맡듯 코를 찡긋한다)*\n오늘 집사의 균형을 지켜줄 색은 **세이지 포레스트 민트 (Sage Mint, #6EE7B7)**야.\n맑은 숲속의 초록빛이 현재의 평온한 집중력을 오랫동안 유지해 줄 거야.'
+        },
+        quote: {
+          title: '🧶 반려묘 루프의 고양이 처방 문구',
+          body: '*(조용히 앞발을 집사 손등 위에 올려놓는다)*\n\n"고양이는 어제 놓친 사냥감을 자책하지 않고, 내일 올 비를 미리 걱정하지 않아. 지금 발밑에 닿는 햇볕 한 줌이면 충분하니까. 오늘 하루를 버텨낸 것만으로도 집사는 이미 충분히 잘해냈어."'
+        },
+        poem: {
+          title: '🪶 현재 정서 기반 즉석 창작시',
+          body: isNeg
+            ? '*(창틀에 앉아 밤하늘을 바라보며 나지막이 읊조린다)*\n\n**「괜찮지 않아도 괜찮은 밤」**\n\n굳게 닫힌 현관문 너머로\n하루치 표정을 조용히 내려놓아도 돼\n말하지 못한 한숨의 무게만큼\n내가 네 무릎 위에서\n작은 난로가 되어 줄게.'
+            : '*(창가로 들어온 바람에 수염을 흔든다)*\n\n**「초록빛 오후의 식빵」**\n\n서두르지 않아도 흐르는 구름처럼\n오늘 너의 미소는 참 단단하고 고요해\n이 작은 평온이\n내일의 너를 지키는 숲이 되기를.'
+        },
+        diary: {
+          title: '📔 고양이 시선으로 기록한 집사의 감정 일기',
+          body: `*(발바닥 도장을 꾹 찍어 오늘의 정서 기록을 남긴다)*\n\n**[오늘의 관찰 일지 · ${new Date().toLocaleDateString('ko-KR')}]**\n오늘 집사는 처음 내 곁에 왔을 때 **${EMOTION_PROFILES[state.currentEmotion].name}**의 기색을 띠고 있었다. ${state.isIncongruent ? '겉으로는 괜찮다고 말했지만 표정 속 숨겨진 피로가 느껴져 내가 먼저 눈키스로 마음을 두드려 주었다.' : '솔직한 마음을 나누며 서로의 호흡을 맞췄다.'} 대화를 나누며 정서 좌표가 한결 부드러워졌으니, 오늘 밤은 부디 깊고 편안한 잠을 잤으면 좋겠다.`
+        }
+      };
+
+      const item = responses[toolType];
+      if (!item) return;
+
+      appendChatMessage('model', item.body, item.title);
+
+      // 정서 전환 도구 실행에 따른 Affective Loop 긍정 이동 반영
+      state.valence = Math.min(0.65, state.valence + 0.16);
+      state.arousal = Math.max(-0.35, state.arousal - 0.12);
+      state.isIncongruent = false;
+      pushVaTrail(state.valence, state.arousal);
+      updateAllAffectiveUI();
+      addTimelinePoint(item.title.split(' ')[1] || '정서 도구');
+      showToast(`${item.title} 처방이 적용되었습니다.`, 'success');
+    }
+
+    /* =========================================================================
+       10. 4-7-8 고양이 그르렁 호흡 가이드 & Web Audio 합성 사운드
+       ========================================================================= */
+    let breathInterval = null;
+    let isBreathing = false;
+    let breathCycles = 0;
+    let audioCtx = null;
+    let purrOsc = null;
+    let purrGain = null;
+    let isPurrPlaying = false;
+
+    function openBreathingModal() {
+      const modal = document.getElementById('breathingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBreathingModal() {
+      stopBreathing();
+      stopPurrSound();
+      const modal = document.getElementById('breathingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleBreathing() {
+      if (isBreathing) stopBreathing();
+      else startBreathing();
+    }
+
+    function startBreathing() {
+      isBreathing = true;
+      document.getElementById('breathStartBtn').textContent = '⏸ 일시정지';
+      let stepSec = 0;
+
+      const updateStep = () => {
+        const ring = document.getElementById('breathOuterRing');
+        const phaseEl = document.getElementById('breathPhaseText');
+        const timerEl = document.getElementById('breathTimerText');
+
+        if (stepSec < 4) {
+          phaseEl.textContent = '코로 천천히 들이마시기 (4초)';
+          timerEl.textContent = `${4 - stepSec}s`;
+          ring.style.transform = 'scale(1.38)';
+          ring.style.backgroundColor = 'rgba(52, 211, 153, 0.28)';
+        } else if (stepSec < 11) {
+          phaseEl.textContent = '숨을 부드럽게 멈추기 (7초)';
+          timerEl.textContent = `${11 - stepSec}s`;
+          ring.style.transform = 'scale(1.38)';
+          ring.style.backgroundColor = 'rgba(163, 230, 53, 0.25)';
+        } else {
+          phaseEl.textContent = '입으로 길게 내쉬기 (8초)';
+          timerEl.textContent = `${19 - stepSec}s`;
+          ring.style.transform = 'scale(0.95)';
+          ring.style.backgroundColor = 'rgba(110, 231, 183, 0.14)';
+        }
+
+        stepSec++;
+        if (stepSec >= 19) {
+          stepSec = 0;
+          breathCycles++;
+          document.getElementById('breathCycleText').textContent = `완료 사이클: ${breathCycles}회`;
+        }
+      };
+
+      updateStep();
+      breathInterval = setInterval(updateStep, 1000);
+    }
+
+    function stopBreathing() {
+      isBreathing = false;
+      clearInterval(breathInterval);
+      document.getElementById('breathStartBtn').textContent = '▶ 호흡 시작';
+      document.getElementById('breathPhaseText').textContent = '준비하세요';
+      document.getElementById('breathTimerText').textContent = '4-7-8';
+      document.getElementById('breathOuterRing').style.transform = 'scale(1)';
+    }
+
+    function togglePurrSound() {
+      if (isPurrPlaying) stopPurrSound();
+      else startPurrSound();
+    }
+
+    function startPurrSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        // 28Hz 저주파 고양이 그르렁 사운드 합성
+        purrOsc = audioCtx.createOscillator();
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        purrGain = audioCtx.createGain();
+
+        purrOsc.type = 'sawtooth';
+        purrOsc.frequency.value = 28;
+
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.55;
+        lfoGain.gain.value = 0.04;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 110;
+
+        purrGain.gain.value = 0.06;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(purrGain.gain);
+        purrOsc.connect(filter);
+        filter.connect(purrGain);
+        purrGain.connect(audioCtx.destination);
+
+        purrOsc.start();
+        lfo.start();
+        purrOsc._lfo = lfo;
+
+        isPurrPlaying = true;
+        document.getElementById('purrSoundBtn').textContent = '🔊 그르렁 사운드: ON';
+        document.getElementById('purrSoundBtn').className = 'btn-pill btn-pill-active px-4 py-2 text-xs font-medium cursor-pointer';
+      } catch (e) {
+        showToast('브라우저 오디오 재생이 차단되었습니다.', 'warn');
+      }
+    }
+
+    function stopPurrSound() {
+      if (purrOsc) {
+        try {
+          purrOsc.stop();
+          if (purrOsc._lfo) purrOsc._lfo.stop();
+        } catch (e) {}
+        purrOsc = null;
+      }
+      isPurrPlaying = false;
+      const btn = document.getElementById('purrSoundBtn');
+      if (btn) {
+        btn.textContent = '🔊 그르렁 사운드: OFF';
+        btn.className = 'btn-pill btn-pill-soft px-4 py-2 text-xs font-medium cursor-pointer';
+      }
+    }
+
+    function applyRelaxationEffect() {
+      state.arousal = Math.max(-0.65, state.arousal - 0.35);
+      state.valence = Math.min(0.60, state.valence + 0.25);
+      state.isIncongruent = false;
+      if (state.valence > 0 && state.arousal < 0) {
+        state.currentEmotion = 'calm';
+        state.probs = { ...EMOTION_PROFILES.calm.probs };
+      }
+      pushVaTrail(state.valence, state.arousal);
+      updateAllAffectiveUI();
+      addTimelinePoint('4-7-8 호흡 이완');
+      appendChatMessage('model', '*(가슴 위에서 나지막이 그르렁거리며 꼬리를 감싼다)*\n4-7-8 호흡 리듬을 따라오느라 수고했어. 각성도(Arousal)가 한결 차분하게 내려앉은 게 느껴져. 지금 이 고요한 상태를 기억해 둬.', '🌙 4-7-8 그르렁 호흡 피드백');
+      closeBreathingModal();
+      showToast('이완 효과가 Russell 2D 좌표 및 시계열 그래프에 반영되었습니다!', 'success');
+    }
+
+    function openEthicsModal() {
+      const m = document.getElementById('ethicsModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeEthicsModal() {
+      const m = document.getElementById('ethicsModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       11. 이벤트 바인딩 및 앱 초기화
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      initStaticUI();
+      initTimelineChart();
+      setEmotionPreset('calm', true);
+      startVisionLoop();
+      startRealtimeTimelineSampler();
+
+      // API 키 저장
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        const val = document.getElementById('apiKeyInput').value.trim();
+        state.apiKey = val;
+        localStorage.setItem('purrloop_gemini_api_key', val);
+        showToast(val ? 'Gemini API 키가 로컬 브라우저에 저장되었습니다.' : 'API 키가 초기화되었습니다.', 'success');
+      });
+
+      // 데모 모드 ↔ Gemini 2.5 연동 토글
+      document.getElementById('apiModeToggle').addEventListener('click', () => {
+        if (!state.useLiveApi && !state.apiKey) {
+          showToast('먼저 상단 입력창에 Gemini API 키를 입력하고 저장해 주세요.', 'warn');
+          return;
+        }
+        state.useLiveApi = !state.useLiveApi;
+        const thumb = document.getElementById('apiModeThumb');
+        const toggleBtn = document.getElementById('apiModeToggle');
+        const demoLabel = document.getElementById('modeLabelDemo');
+        const liveLabel = document.getElementById('modeLabelLive');
+
+        if (state.useLiveApi) {
+          thumb.classList.replace('translate-x-1', 'translate-x-5');
+          toggleBtn.classList.replace('bg-slate-700', 'bg-lavender');
+          demoLabel.className = 'text-xs font-medium text-slate-400';
+          liveLabel.className = 'text-xs font-semibold text-lavender';
+          showToast('Gemini 2.5 Flash 실시간 API 연동 모드로 전환되었습니다.', 'success');
+        } else {
+          thumb.classList.replace('translate-x-5', 'translate-x-1');
+          toggleBtn.classList.replace('bg-lavender', 'bg-slate-700');
+          demoLabel.className = 'text-xs font-semibold text-mint';
+          liveLabel.className = 'text-xs font-medium text-slate-400';
+          showToast('데모 모드로 전환되었습니다.', 'info');
+        }
+      });
+
+      // CSV 로그 다운로드
+      document.getElementById('downloadCsvBtn').addEventListener('click', downloadCsvLogs);
+
+      // 웹캠 / 시뮬레이션 / 기준선 보정 / 메쉬 토글
+      document.getElementById('webcamBtn').addEventListener('click', enableWebcamMode);
+      document.getElementById('simBtn').addEventListener('click', enableSimulationMode);
+
+      document.getElementById('calibrateBtn').addEventListener('click', () => {
+        if (state.visionMode === 'webcam') {
+          state.isCalibrating = true;
+          state.calibrationWarmup = 3;
+          state.calibrationFrames = [];
+          state.geoCalibrationFrames = [];
+          state.geoBaseline = null;
+          document.getElementById('calibrationBadge').textContent = '보정중(12f)...';
+          document.getElementById('calibrationBadge').className = 'ml-auto text-[11px] font-mono px-3 py-1 rounded-full bg-amberwarm/15 text-amberwarm border border-amberwarm/40';
+          showToast('1초간 편안한 무표정을 유지해 주세요 (12프레임 기준선 보정)', 'info');
+        } else {
+          state.isCalibrated = true;
+          document.getElementById('calibrationBadge').textContent = '보정완료';
+          document.getElementById('calibrationBadge').className = 'ml-auto text-[11px] font-mono px-3 py-1 rounded-full bg-mint/15 text-mint border border-mint/40';
+          showToast('시뮬레이션 기준선 영점 보정이 완료되었습니다.', 'success');
+        }
+      });
+
+      document.getElementById('meshModeBtn').addEventListener('click', () => {
+        const order = ['full', 'contour', 'none'];
+        const labels = {
+          full: '메쉬: 468 랜드마크 점',
+          contour: '메쉬: 핵심 포인트만',
+          none: '메쉬: 숨김'
+        };
+        const next = order[(order.indexOf(state.meshMode) + 1) % order.length];
+        state.meshMode = next;
+        document.getElementById('meshModeBtn').textContent = labels[next];
+      });
+
+      // 민감도 슬라이더
+      document.getElementById('sensitivitySlider').addEventListener('input', (e) => {
+        state.sensitivity = parseFloat(e.target.value);
+        document.getElementById('sensitivityVal').textContent = `${state.sensitivity.toFixed(1)}x`;
+      });
+
+      // 불일치 테스트 버튼
+      document.getElementById('incongruenceTestBtn').addEventListener('click', triggerIncongruenceTest);
+
+      // System Prompt 아코디언
+      document.getElementById('promptAccordionBtn').addEventListener('click', () => {
+        const body = document.getElementById('promptAccordionBody');
+        const arrow = document.getElementById('promptAccordionArrow');
+        const isHidden = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !isHidden);
+        arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      // 추천 발화 칩 클릭
+      document.querySelectorAll('.quick-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          handleSendMessage(chip.dataset.text);
+        });
+      });
+
+      // 채팅 폼 전송
+      document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const val = input.value;
+        input.value = '';
+        handleSendMessage(val);
+      });
+
+      // 타임라인 초기화
+      document.getElementById('resetTimelineBtn').addEventListener('click', () => {
+        state.timelineLabels.length = 0;
+        state.timelineValence.length = 0;
+        state.timelineArousal.length = 0;
+        addTimelinePoint('초기화');
+        showToast('시계열 감정 타임라인이 초기화되었습니다.', 'info');
+      });
+
+      window.addEventListener('resize', drawVaCanvas);
+    });
+  </script>
+</body>
+</html>
